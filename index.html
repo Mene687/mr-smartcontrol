@@ -273,7 +273,6 @@ body:not(.op) .admbar{display:flex}
   <div class="chips2" id="relChips"></div>
   <div id="relWrap"></div>
   <div class="row allrow"><button class="btn g" onclick="allSet(true)">⏻ TODOS ON</button><button class="btn r" onclick="allSet(false)">■ TODOS OFF</button></div>
-  <p class="note opnote" style="margin-top:12px">⚠️ Esta parada es de mando a distancia: <b>no reemplaza</b> a la parada de emergencia física cableada (contacto NC que corta la alimentación) que exige la norma. Podés conectar una botonera de emergencia a una entrada y marcarla como tipo "Parada de emergencia" para que dispare esta función.<br><br>Tocá el <b>pulsador</b> para encender o apagar. <b>Pulso</b>: cierra y vuelve a abrir solo. <b>Retardo</b>: enciende y la placa lo apaga sola pasado el tiempo.</p>
 </section>
 
 <section id="t-in">
@@ -355,7 +354,7 @@ body:not(.op) .admbar{display:flex}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">MR ELECTROMECÁNICA E.A.S · MR SMARTCONTROL v5.1</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">MR ELECTROMECÁNICA E.A.S · MR SMARTCONTROL v5.2</p>
 </section>
 </main>
 
@@ -909,15 +908,15 @@ function chips(el, cur, setter){
   $(el).innerHTML = [['all','Todos'], ...cfg.boards.map(b=>[b.id,b.name])].map(([k,v])=>`<button class="chip ${k===cur?'a':''}" data-k="${k}">${esc(v)}</button>`).join('');
   $(el).querySelectorAll('button').forEach(x=>x.onclick=()=>setter(x.dataset.k));
 }
-function modHead(b, extra){ const s=S(b);
+function modHead(b, extra, noLed){ const s=S(b);
   const led = s.online===true?'ok':s.online===false?'err':'';
   return `<div class="modh"><div><b>${esc(b.name)}</b><div class="tag">SN ${esc(b.sn||'—')} · ${b.nRel} RELÉS · ${b.nIn} ENTRADAS</div></div>
-    <div class="r">${extra||''}<span class="led-s"><span class="dot ${led}"></span></span></div></div>`; }
+    <div class="r">${extra||''}${noLed?'':`<span class="led-s"><span class="dot ${led}"></span></span>`}</div></div>`; }
 function renderRel(){
   chips('relChips', relFilter, k=>{relFilter=k; renderRel();});
   const list = cfg.boards.filter(b=>relFilter==='all'||b.id===relFilter);
   if(!cfg.boards.length){ $('relWrap').innerHTML='<div class="panel empty">Todavía no agregaste módulos.<br><br><button class="btn" onclick="tab(\'cfg\')">Ir a Ajustes</button></div>'; paintRel(); return; }
-  $('relWrap').innerHTML = list.map(b=>`<div class="mod">${modHead(b, `<button class="mini g" onclick="boardAll('${b.id}',true)">ON</button><button class="mini r" onclick="boardAll('${b.id}',false)">OFF</button>`)}
+  $('relWrap').innerHTML = list.map(b=>`<div class="mod">${modHead(b, '', true)}
     <div class="grid ${b.nRel>=8?'compact':''}">${b.relays.map((r,i)=>(!admin && r.hidden) ? '' : `
       <div class="panel">
         <div class="hd"><div><div class="nm">${esc(r.name)}</div><div class="tag">R${i+1}${r.hidden?' · OCULTO AL OPERADOR':''}</div></div><button class="gear" onclick="editRelay('${b.id}',${i})" aria-label="Ajustes">⚙</button></div>
