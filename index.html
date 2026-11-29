@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MR SmartControl">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<title>MR SmartControl</title>
+<style>
+:root{--bg:#050b16;--panel:#0b1830;--panel2:#0f2140;--line:#1c3a63;--txt:#e6eef8;--mut:#8aa3c2;--cy:#22d3ee;--on:#22c55e;--red:#e11d2e;--blue:#1d4ed8;--amb:#f59e0b;
+  --hud:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--ui:'Barlow',system-ui,-apple-system,Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;color:var(--txt);font-family:var(--ui);font-size:16px;overscroll-behavior:none}
+body{background:radial-gradient(120% 70% at 50% -10%,#0f2b55 0%,#071226 45%,#050b16 100%) fixed;padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(#22d3ee0d 1px,transparent 1px),linear-gradient(90deg,#22d3ee0d 1px,transparent 1px);background-size:28px 28px;
+  mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 85%);-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 85%)}
+.holo{position:fixed;left:50%;top:52%;width:min(92vw,560px);aspect-ratio:1;transform:translate(-50%,-50%);background:url(logo-holo.png) center/contain no-repeat;opacity:.17;pointer-events:none;z-index:0;filter:drop-shadow(0 0 30px #22d3ee)}
+header,main,nav{position:relative;z-index:1}
+header{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 14px 0;background:linear-gradient(#050b16f2,#071226e6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hrow{display:flex;align-items:center;gap:11px;padding-bottom:10px}
+.badge-logo{width:48px;height:48px;border-radius:50%;background:#fff url(logo-mr.jpg) center/112% no-repeat;flex:none;box-shadow:0 0 0 2px #071226,0 0 0 4px var(--cy),0 0 18px #22d3ee88}
+.brand{flex:1}
+.brand small{display:block;font-family:var(--hud);font-size:12px;font-weight:700;letter-spacing:.8px;color:var(--cy);opacity:.9}
+.brand h1{margin:1px 0 0;font-size:20px;font-weight:700;line-height:1.1}
+.brand .mut{font-size:12.5px}
+.flag{height:3px;background:linear-gradient(90deg,var(--red) 0 33%,#fff 33% 66%,var(--blue) 66%);opacity:.9}
+.leds{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.led-s{display:flex;align-items:center;gap:6px;font-family:var(--hud);font-size:13px;font-weight:600;letter-spacing:.3px;color:var(--mut);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#334155;flex:none;box-shadow:inset 0 1px 2px #0008}
+.dot.ok{background:var(--on);box-shadow:0 0 8px var(--on),0 0 2px #fff inset}.dot.err{background:var(--red);box-shadow:0 0 8px var(--red)}.dot.wait{background:var(--amb);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.mut{color:var(--mut);font-size:12.5px}
+main{padding:14px}
+section{display:none}section.act{display:block}
+.sec-t{font-family:var(--hud);font-size:14px;font-weight:700;letter-spacing:.8px;color:var(--cy);margin:2px 2px 10px;display:flex;align-items:center;gap:8px}
+.sec-t::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#22d3ee66,transparent)}
+.panel{position:relative;background:linear-gradient(160deg,#0d1f3bdd,#081428e6);border:1px solid var(--line);border-radius:14px;padding:12px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--cy);opacity:.7;pointer-events:none}
+.panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+.panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-radius:0 0 14px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.nm{font-weight:700;font-size:17px;line-height:1.15;word-break:break-word}
+.tag{font-family:var(--hud);font-size:13px;font-weight:600;letter-spacing:.4px;color:var(--mut);margin-top:2px}
+.gear{background:none;border:none;color:var(--mut);font-size:19px;padding:0 2px;min-height:30px}
+/* Pulsador industrial */
+.pbw{display:flex;flex-direction:column;align-items:center;margin:12px 0 6px}
+.pb{position:relative;width:min(112px,30vw);aspect-ratio:1;border-radius:50%;border:none;padding:0;cursor:pointer;
+  background:conic-gradient(from 200deg,#cbd5e1,#64748b,#e2e8f0,#475569,#cbd5e1);
+  box-shadow:0 10px 22px #000c,0 0 0 3px #0a1222,inset 0 0 0 2px #0006;transition:transform .08s}
+.pb::before{content:"";position:absolute;inset:9%;border-radius:50%;background:#0b111c;box-shadow:inset 0 3px 6px #000}
+.pb .face{position:absolute;inset:15%;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 42% 32%,#6b7280 0%,#2b3442 55%,#151b25 100%);
+  box-shadow:inset 0 -5px 10px #0009,inset 0 4px 6px #ffffff26,0 2px 3px #0008;transition:background .2s,box-shadow .2s}
+.pb .sym{font-family:var(--hud);font-weight:800;font-size:clamp(24px,7vw,30px);color:#94a3b8;text-shadow:0 1px 0 #0008}
+.pb.on .face{background:radial-gradient(circle at 42% 30%,#d9ffe6 0%,#4ade80 22%,#16a34a 58%,#0b4d24 100%);
+  box-shadow:inset 0 -6px 12px #052e16aa,inset 0 4px 8px #ffffff80,0 0 26px 6px #22c55ecc,0 0 60px 14px #22c55e55}
+.pb.on .sym{color:#f0fff4;text-shadow:0 0 8px #bbf7d0}
+.pb.unk .face{background:radial-gradient(circle at 42% 32%,#7c6a3a,#3b3220 60%,#1c170e)}
+.pb.unk .sym{color:#fbbf24}
+.pb:active{transform:scale(.94)}
+.pb:active .face{box-shadow:inset 0 6px 12px #000b}
+.pb.busy .face{animation:pulse .6s infinite alternate}
+@keyframes pulse{to{filter:brightness(1.5)}}
+.pbl{margin-top:9px;font-family:var(--hud);font-size:15px;letter-spacing:.8px;font-weight:800;color:var(--mut)}
+.pbl.on{color:var(--on);text-shadow:0 0 10px #22c55e}
+.pbl.unk{color:var(--amb)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.sm{background:linear-gradient(#13284a,#0c1a33);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:8px 4px;font-family:var(--ui);font-weight:600;font-size:13px;min-height:38px}
+.sm:active{transform:scale(.96);border-color:var(--cy)}
+.row{display:flex;gap:10px;margin-top:14px}
+.row>button{flex:1}
+.btn{padding:13px;border-radius:11px;border:1px solid transparent;font-family:var(--ui);font-weight:700;font-size:16px;background:var(--cy);color:#04263a;min-height:48px;letter-spacing:.3px}
+.btn.g{background:linear-gradient(#22c55e,#15803d);color:#fff;box-shadow:0 0 16px #22c55e44}
+.btn.r{background:linear-gradient(#ef4444,#b91c1c);color:#fff;box-shadow:0 0 16px #ef444444}
+.btn.s{background:linear-gradient(#13284a,#0c1a33);color:var(--txt);border-color:var(--line)}
+.btn:active{transform:scale(.97)}
+/* Entradas: piloto luminoso */
+.inp{display:grid;grid-template-columns:auto 1fr auto;gap:13px;align-items:center}
+.lamp{width:44px;height:44px;border-radius:50%;flex:none;position:relative;background:conic-gradient(from 200deg,#cbd5e1,#64748b,#e2e8f0,#475569,#cbd5e1);box-shadow:0 4px 10px #000a}
+.lamp::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#6b5a2a,#2d2412 70%);box-shadow:inset 0 -3px 6px #000a}
+.lamp.a::after{background:radial-gradient(circle at 40% 30%,#fff7d6,#fbbf24 35%,#d97706 75%,#7c3f00);box-shadow:inset 0 -3px 6px #7c2d12aa,0 0 22px 5px #f59e0bcc}
+.st{font-family:var(--hud);font-weight:700;font-size:14px;letter-spacing:.5px;padding:6px 9px;border-radius:7px;background:#0a1426;border:1px solid var(--line);color:var(--mut)}
+.st.a{color:#fbbf24;border-color:#f59e0b88;box-shadow:0 0 12px #f59e0b44}
+.meta{margin-top:9px;font-size:13px;color:var(--mut);line-height:1.5}
+.meta b{font-weight:700;color:var(--txt)}
+.list .panel{margin-bottom:12px}
+.ev{display:flex;gap:10px;padding:9px 2px;border-bottom:1px solid #1c3a6388;font-size:14px}
+.ev .t{color:var(--cy);font-family:var(--hud);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;min-width:66px;padding-top:3px;opacity:.85}
+.chips{display:flex;gap:6px;overflow:auto;margin-bottom:10px}
+.chip{padding:7px 12px;border-radius:20px;background:#0c1a33;border:1px solid var(--line);color:var(--mut);font-family:var(--ui);font-weight:600;font-size:13px;white-space:nowrap}
+.chip.a{background:var(--cy);color:#04263a;border-color:var(--cy)}
+h3{font-family:var(--hud);font-size:15px;font-weight:700;letter-spacing:.6px;margin:18px 0 8px;color:var(--cy)}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#050d1c;color:var(--txt);font-size:16px;font-family:var(--ui)}
+input:focus,select:focus{outline:none;border-color:var(--cy);box-shadow:0 0 0 3px #22d3ee33}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.note{font-size:14px;color:var(--mut);line-height:1.5}
+.note b{color:var(--txt)}
+ol.note{padding-left:18px}ol.note li{margin-bottom:6px}
+pre{background:#030812;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto;color:#7dd3fc;margin:8px 0 0;font-family:ui-monospace,monospace}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+th{color:var(--cy);font-weight:700}
+code{font-family:ui-monospace,monospace;font-size:11px;color:#7dd3fc;overflow-wrap:anywhere}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(#071226ee,#050b16fa);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:none;color:var(--mut);padding:10px 0 11px;font-family:var(--hud);font-size:13px;font-weight:600;letter-spacing:.4px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button.a{color:var(--cy)}
+nav button.a::before{content:"";position:absolute;top:0;left:28%;right:28%;height:2px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.sheet-bg{position:fixed;inset:0;background:#000b;z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:linear-gradient(#0d1f3b,#081428);border-radius:20px 20px 0 0;border-top:1px solid var(--cy);z-index:21;padding:16px 16px calc(28px + env(safe-area-inset-bottom));transform:translateY(105%);transition:.22s;box-shadow:0 -10px 40px #22d3ee22}
+.sheet.o{transform:none}
+.sheet h2{font-family:var(--hud);font-size:20px;font-weight:700;letter-spacing:.3px;margin:0 0 4px}
+.toast{position:fixed;left:50%;bottom:calc(94px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#030812ee;border:1px solid var(--cy);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90%;box-shadow:0 0 18px #22d3ee44}
+.toast.s{opacity:1}
+.empty{text-align:center;color:var(--mut);padding:30px 0;font-size:14px}
+.found{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.warn{background:#f59e0b14;border:1px solid #f59e0b66;color:#fcd34d;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;margin-bottom:12px}
+.hide{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{text-align:center;padding:9px 4px}
+.stat b{display:block;font-family:var(--hud);font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)}
+.stat span{font-size:11.5px;color:var(--mut);font-weight:600}
+/* Parada de emergencia */
+.estop{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:18px 14px 14px;margin-bottom:14px;border-radius:14px;background:linear-gradient(160deg,#1a1408,#0d0a05);border:1px solid #a16207}
+.estop::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(-45deg,#facc15 0 12px,#111 12px 24px)}
+.es-plate{flex:none;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fde047,#eab308 70%,#a16207);display:grid;place-items:center;box-shadow:0 6px 14px #000c,inset 0 2px 3px #fff8}
+.es-btn{width:80px;height:80px;border-radius:50%;border:none;cursor:pointer;background:radial-gradient(circle at 38% 28%,#ff9a9a 0%,#ef2b2b 30%,#b40f1c 70%,#6b0710 100%);
+  box-shadow:0 7px 0 #4a060b,0 12px 16px #000b,inset 0 -5px 10px #0007,inset 0 3px 5px #fff5;transition:transform .08s,box-shadow .08s}
+.es-btn:active,.estop.on .es-btn{transform:translateY(6px);box-shadow:0 1px 0 #4a060b,0 3px 6px #000b,inset 0 -3px 8px #0008}
+.estop.on{border-color:#ef4444;animation:esg 1s infinite alternate}
+@keyframes esg{to{box-shadow:0 0 30px #ef444488}}
+.es-txt b{display:block;font-family:var(--hud);font-size:22px;font-weight:800;line-height:1.05;color:#fde047;text-transform:uppercase}
+.es-txt span{display:block;font-size:14px;color:#e5d3a1;margin-top:4px;line-height:1.35}
+.estop.on .es-txt b{color:#f87171}
+.es-reset{margin-top:10px;background:linear-gradient(#facc15,#ca8a04);color:#1a1200;border:none;border-radius:9px;padding:9px 16px;font-family:var(--hud);font-weight:800;font-size:16px;display:none}
+.estop.on .es-reset{display:inline-block}
+body.es-on #relGrid,body.es-on .allrow{opacity:.35;pointer-events:none;filter:grayscale(.6)}
+@media(min-width:760px){main{max-width:980px;margin:0 auto}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Símbolos dinámicos */
+.pb .ico{width:60%;height:60%;color:#9fb0c6;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 1px 0 #0008)}
+.pb.on .ico{color:#f2fff6;filter:drop-shadow(0 0 4px #dcfce7)}
+.pb.unk .ico{color:#fbbf24}
+.ico .rays,.ico .waves,.ico .drops,.ico .flash{opacity:0;transition:opacity .2s}
+.ico .led{fill:#475569}
+.ico .spin{transform-box:fill-box;transform-origin:center}
+.pb.on .ico .rays{opacity:1;animation:glow 1.1s ease-in-out infinite alternate}
+.pb.on .ico .spin{animation:spin 1.1s linear infinite}
+.pb.on .ico .waves{opacity:1;animation:rise 1.3s linear infinite}
+.pb.on .ico .drops{opacity:1;animation:drop .8s linear infinite}
+.pb.on .ico .flash{opacity:1;animation:flash .45s steps(2) infinite}
+.pb.on .ico .blink{animation:flash 1s steps(2) infinite}
+.pb.on .ico .slide{animation:slide 1.4s ease-in-out infinite alternate}
+.pb.on .ico .fillon{fill:currentColor}
+.pb.on .ico .lockarc{transform:translateY(1.5px)}
+.pb.on .ico .led{animation:ledc 1.65s linear infinite}
+@keyframes glow{from{opacity:.35}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{0%{transform:translateY(2px);opacity:0}40%{opacity:1}100%{transform:translateY(-3px);opacity:0}}
+@keyframes drop{from{transform:translateY(-2px);opacity:1}to{transform:translateY(4px);opacity:0}}
+@keyframes flash{50%{opacity:.1}}
+@keyframes slide{to{transform:translateX(4px)}}
+@keyframes ledc{0%{fill:#f43f5e}25%{fill:#facc15}50%{fill:#22d3ee}75%{fill:#a78bfa}100%{fill:#f43f5e}}
+.ipick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.ipick button{background:#0a1426;border:1px solid var(--line);border-radius:10px;padding:8px 2px 6px;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--ui);font-size:11.5px;font-weight:600;line-height:1.1}
+.ipick button svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.ipick button svg .led{fill:currentColor}
+.ipick button.a{border-color:var(--on);background:#22c55e1f;color:#86efac;box-shadow:0 0 10px #22c55e44}
+@media(min-width:600px){.ipick{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Orden enviada, esperando confirmación del módulo */
+.pb.pend{animation:pendr .7s ease-in-out infinite alternate}
+@keyframes pendr{from{box-shadow:0 10px 22px #000c,0 0 0 3px #0a1222,0 0 0 5px #f59e0b55}to{box-shadow:0 10px 22px #000c,0 0 0 3px #0a1222,0 0 0 8px #f59e0bcc,0 0 22px #f59e0b88}}
+.pbl.pend{color:var(--amb)!important;text-shadow:none!important}
+.pb.fail{box-shadow:0 10px 22px #000c,0 0 0 3px #0a1222,0 0 0 6px #ef4444cc,0 0 20px #ef444488}
+.pbl.fail{color:#f87171!important;text-shadow:none!important}
+.alertbox{border:1px solid #ef4444;background:linear-gradient(#3b0a0f,#1a0507);border-radius:14px;padding:14px;margin-bottom:10px}
+.alertbox b{color:#fca5a5}
+.alertbox ul{margin:8px 0 0;padding-left:18px;color:#fecaca;font-size:15px;line-height:1.5}
+/* Errores en el inicio de sesión */
+input.bad{border-color:#ef4444!important;background:#2a0a0e!important;box-shadow:0 0 0 3px #ef444440!important;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.ferr{color:#f87171;font-size:14px;font-weight:600;margin-top:5px}
+.noacc{margin-top:12px;border:1px solid #f59e0b88;background:#f59e0b14;border-radius:12px;padding:12px}
+.noacc b{color:#fcd34d}
+/* Pantalla de ingreso */
+#welcome{position:fixed;inset:0;z-index:15;overflow:auto;background:radial-gradient(120% 70% at 50% -10%,#0f2b55 0%,#071226 45%,#050b16 100%);display:flex;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+#welcome .wbox{width:100%;max-width:420px}
+#welcome .wlogo{width:118px;height:118px;border-radius:50%;margin:0 auto 14px;background:#fff url(logo-mr.jpg) center/112% no-repeat;box-shadow:0 0 0 4px #071226,0 0 0 7px var(--cy),0 0 40px #22d3ee88}
+#welcome h1{text-align:center;font-family:var(--hud);font-size:34px;margin:0}
+#welcome .wsub{text-align:center;color:var(--mut);margin:4px 0 18px}
+#welcome .wlink{display:block;text-align:center;margin-top:16px;color:var(--cy);font-size:14px}
+.cli{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cli .i{flex:1}.cli b{font-family:var(--hud);font-size:17px}
+.mchk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}.mchk input{width:22px;height:22px}
+/* Modo operador / administrador */
+.lockb{flex:none;background:linear-gradient(#13284a,#0c1a33);border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:6px 9px;font-family:var(--hud);font-weight:700;font-size:13px;min-height:36px;display:flex;align-items:center;gap:5px}
+.lockb.adm{border-color:#f59e0b;color:#fbbf24;box-shadow:0 0 10px #f59e0b44}
+body.op nav,body.op .gear,body.op .acts,body.op .stats,body.op #setupWarn,body.op .opnote,body.op .modh .mini,body.op .allrow,body.op .chips2{display:none!important}
+body.op{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+body.op .pb{width:min(130px,34vw)}
+body.op .grid.compact .pb{width:76px}
+.admbar{display:none;margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#f59e0b14;border:1px solid #f59e0b66;color:#fcd34d;font-size:14px;align-items:center;justify-content:space-between;gap:8px}
+body:not(.op) .admbar{display:flex}
+.rcode{font-family:ui-monospace,monospace;font-size:22px;letter-spacing:3px;text-align:center;padding:12px;border:1px dashed var(--cy);border-radius:10px;color:var(--cy);margin:10px 0}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
+.chk input{width:22px;height:22px}
+/* Módulos */
+.chips2{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.mod{margin-bottom:20px}
+.modh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px;padding-bottom:7px;border-bottom:1px solid #22d3ee44}
+.modh b{display:block;font-family:var(--hud);font-size:19px;font-weight:700;line-height:1.1}
+.modh .tag{margin-top:1px}
+.modh .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mini{background:linear-gradient(#13284a,#0c1a33);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 9px;font-family:var(--hud);font-weight:700;font-size:13px;min-height:32px}
+.mini.g{border-color:#16a34a;color:#4ade80}.mini.r{border-color:#b91c1c;color:#f87171}
+.grid.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.compact .panel{padding:9px}
+.compact .nm{font-size:14px}
+.compact .pb{width:62px}
+.compact .pbw{margin:8px 0 2px}
+.compact .pbl{font-size:12px;margin-top:6px}
+.compact .acts{grid-template-columns:1fr;gap:4px}
+.compact .sm{min-height:30px;padding:5px 2px;font-size:12px}
+.compact .gear{font-size:16px}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow .i{flex:1}
+.mrow b{font-family:var(--hud);font-size:17px}
+.addm{width:100%;margin-top:10px;border:1px dashed var(--cy);background:#22d3ee10;color:var(--cy)}
+@media(min-width:760px){.grid.compact{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="holo" aria-hidden="true"></div>
+<header>
+  <div class="hrow">
+    <div class="badge-logo" role="img" aria-label="Logo MR Electromecánica"></div>
+    <div class="brand"><small>MR ELECTROMECÁNICA</small><h1 id="boardName">MR SmartControl</h1><div class="mut" id="snLbl">Sin configurar</div></div>
+    <button class="lockb" id="lockBtn" onclick="lockClick()">🔒</button>
+    <div class="leds">
+      <div class="led-s"><span id="tBroker">SERVIDOR</span><span class="dot" id="dBroker"></span></div>
+      <div class="led-s"><span id="tBoard">MÓDULOS</span><span class="dot" id="dBoard"></span></div>
+    </div>
+  </div>
+  <div class="flag"></div>
+</header>
+
+<main>
+<section id="t-rel" class="act">
+  <div class="admbar" id="admBar"><span>🔓 Modo administrador</span><button class="mini" onclick="logout()">Bloquear</button></div>
+  <div class="warn hide" id="setupWarn">Falta configurar la conexión o agregar un módulo. Andá a <b>Ajustes</b>.</div>
+  <div class="stats">
+    <div class="panel stat"><b id="sOn">0/0</b><span>Relés activos</span></div>
+    <div class="panel stat"><b id="sIn">0/0</b><span>Entradas activas</span></div>
+    <div class="panel stat"><b id="sMod">0/0</b><span>Módulos en línea</span></div>
+  </div>
+  <div class="estop" id="estop">
+    <div class="es-plate"><button class="es-btn" onclick="estopPress()" aria-label="Parada de emergencia"></button></div>
+    <div class="es-txt"><b id="esTitle">Parada de emergencia</b><span id="esSub">Apaga todos los relés de todos los módulos y bloquea el encendido hasta rearmar.</span>
+      <button class="es-reset" onclick="estopReset()">⟲ REARMAR</button></div>
+  </div>
+  <div class="chips2" id="relChips"></div>
+  <div id="relWrap"></div>
+  <div class="row allrow"><button class="btn g" onclick="allSet(true)">⏻ TODOS ON</button><button class="btn r" onclick="allSet(false)">■ TODOS OFF</button></div>
+  <p class="note opnote" style="margin-top:12px">⚠️ Esta parada es de mando a distancia: <b>no reemplaza</b> a la parada de emergencia física cableada (contacto NC que corta la alimentación) que exige la norma. Podés conectar una botonera de emergencia a una entrada y marcarla como tipo "Parada de emergencia" para que dispare esta función.<br><br>Tocá el <b>pulsador</b> para encender o apagar. <b>Pulso</b>: cierra y vuelve a abrir solo. <b>Retardo</b>: enciende y la placa lo apaga sola pasado el tiempo.</p>
+</section>
+
+<section id="t-in">
+  <div class="chips2" id="inChips"></div>
+  <div id="inWrap"></div>
+  <p class="note">Tocá ⚙ en cada entrada para ponerle nombre, tipo de sensor, lógica y reglas. Una regla puede mover un relé de <b>cualquier módulo</b>. Las reglas de la app funcionan <b>mientras la app está abierta</b>; para que funcionen siempre, configurá <b>Input Link Relay</b> en el panel web de cada placa.</p>
+</section>
+
+<section id="t-ev">
+  <div class="sec-t">REGISTRO DE EVENTOS</div>
+  <div class="chips" id="evChips"></div>
+  <div class="panel" id="evList"></div>
+  <div class="row"><button class="btn s" onclick="shareEvents()">Compartir CSV</button><button class="btn s" onclick="askClear()">Borrar</button></div>
+</section>
+
+<section id="t-cfg">
+  <div class="panel">
+    <h3 style="margin-top:0">1 · SERVIDOR MQTT</h3>
+    <label>Dirección WebSocket</label><input id="c_url" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <label>Usuario (en flespi: el token)</label><input id="c_user" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <label>Contraseña (en flespi va vacía)</label><input id="c_passw" type="password" autocomplete="off">
+    <label>Nombre de la instalación</label><input id="c_name" placeholder="Ej. Taller Luque" maxlength="30">
+    <button class="btn" style="width:100%;margin-top:14px" onclick="saveConn()">Guardar y conectar</button>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin-top:0">🔐 ACCESO DE ADMINISTRADOR</h3>
+    <div id="authBox"></div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin-top:0">👥 USUARIOS DE CLIENTES</h3>
+    <div id="clientsBox"></div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin-top:0">2 · MÓDULOS DE RELÉS</h3>
+    <div id="modList"></div>
+    <button class="btn addm" onclick="editBoard(null)">＋ Agregar módulo</button>
+    <button class="btn s" style="width:100%;margin-top:8px" onclick="discover()">🔎 Buscar módulos conectados</button>
+    <div id="foundBox"></div>
+    <p class="note" style="margin-top:10px">Todos los módulos usan el mismo token en su configuración MQTT. La cantidad de relés y entradas se detecta sola cuando el módulo la informa; si no, elegila al agregarlo (2, 4, 8, 16, 24 o 32).</p>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin-top:0">3 · PASAR LA CONFIGURACIÓN A OTRO DISPOSITIVO</h3>
+    <p class="note">Copiá el código en este equipo y pegalo en la otra computadora o celular: se cargan el servidor, el token, los módulos, los nombres y las reglas. Funciona aunque estén en <b>redes de internet distintas</b>.</p>
+    <div class="row" style="margin-top:8px"><button class="btn s" onclick="exportCfg()">📋 Copiar código</button></div>
+    <label>Pegar código de otro dispositivo</label><input id="c_imp" placeholder="MRCFG1:..." autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row"><button class="btn" onclick="importCfg()">Importar configuración</button></div>
+    <pre id="expBox" class="hide"></pre>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin-top:0">CÓMO DEJARLO ANDANDO</h3>
+    <ol class="note">
+      <li>Creá una cuenta gratis en <b>flespi.io</b>. En <b>Tokens</b>, creá un token (mejor con ACL limitado a los tópicos <code>/dingtian/#</code>) y copialo.</li>
+      <li>En el panel web de <b>cada módulo</b> (<code>192.168.1.100</code>, admin/admin), sección <b>MQTT</b>: servidor <code>mqtt.flespi.io</code>, puerto <code>1883</code>, usuario = <b>el token</b>, contraseña vacía. Activalo y reinicialo. Si tenés varios módulos en la misma red, cambiale la IP a cada uno para que no choquen (ej. .100, .101, .102).</li>
+      <li>Los módulos tienen que estar en un router <b>con internet</b>.</li>
+      <li>En esta app, pegá el token arriba, guardá y tocá <b>Buscar módulos conectados</b> (o agregalos con su SN).</li>
+      <li><b>iPhone</b>: Safari → Compartir → <b>Agregar a pantalla de inicio</b>. <b>Android</b>: Chrome → ⋮ → <b>Instalar app</b>.</li>
+    </ol>
+    <p class="note">⚠️ El token permite manejar los módulos: no lo compartas. Queda guardado solo en este dispositivo.</p>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin-top:0">CONEXIÓN DE SENSORES A LAS ENTRADAS</h3>
+    <p class="note">
+      <b>Contacto seco</b> (pulsador, magnético de puerta, flotante, fin de carrera, contacto NA de una alarma o relé): entre <b>Ix</b> y <b>GND</b>, sin tensión externa.<br>
+      <b>Sensor NPN de 3 hilos</b> de la misma tensión que la placa: marrón a V+, azul a V-, negro a Ix. Antes medí que GND y V- tengan continuidad.<br>
+      <b>PNP o 220 V</b>: <b>nunca directo</b>. Usá un relé auxiliar y llevá su contacto NA a Ix–GND.<br>
+      Probá primero con un contacto seco. Si el estado sale al revés, usá "lógica invertida" en el ⚙ de la entrada.
+    </p>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin-top:0">DIAGNÓSTICO</h3>
+    <div class="note" id="diag">—</div>
+    <pre id="raw"></pre>
+    <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
+  </div>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">MR ELECTROMECÁNICA E.A.S · MR SMARTCONTROL v5.0</p>
+</section>
+</main>
+
+<nav>
+  <button class="a" data-t="rel" onclick="tab('rel')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5"/><path d="M8.5 9a5 5 0 1 0 7 0"/></svg>RELÉS</button>
+  <button data-t="in" onclick="tab('in')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 14 0M2 12a10 10 0 0 1 20 0"/></svg>ENTRADAS</button>
+  <button data-t="ev" onclick="tab('ev')"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>EVENTOS</button>
+  <button data-t="cfg" onclick="tab('cfg')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>AJUSTES</button>
+</nav>
+
+<div class="sheet-bg" id="sbg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="mqtt.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+window.$ = $;
+const KINDS = ['Parada de emergencia','Sensor','Pulsador','Contacto de puerta','Fin de carrera','Flotante / nivel','Alarma','Sensor de presencia','Otro'];
+const ACT = {none:'—', on:'ENCENDER', off:'APAGAR', pulse:'PULSO', delay:'RETARDO'};
+const RCOUNTS = [2,4,8,16,24,32], ICOUNTS = [0,2,4,8,16,24,32];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = {get(k,d){try{const v=localStorage.getItem('mr_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}}, set(k,v){try{localStorage.setItem('mr_'+k,JSON.stringify(v));}catch(e){}}};
+const uid = () => Math.random().toString(36).slice(2,8);
+// ---------- Símbolos de los pulsadores (SVG, se animan al encender) ----------
+const T = (x,y,s,t) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="Barlow Condensed,Arial Narrow,sans-serif">${t}</text>`;
+const motorSym = (n) => `<circle cx="12" cy="12" r="8"/><circle class="spin" cx="12" cy="12" r="10.6" stroke-dasharray="2.6 2.6"/>${T(12,12.6,8,'M')}${T(10.2,18.2,4.6,n)}<path d="M12 16.9q.75-1.5 1.5 0t1.5 0" stroke-width="1.2"/>`;
+const ICONS = {
+  power:      {n:'General',          s:`<path d="M12 3v8"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/>`},
+  luz:        {n:'Luz',              s:`<path d="M9.5 18h5M10.3 21h3.4"/><path d="M12 4a6 6 0 0 0-3.6 10.8c.6.5 1 1.3 1 2.2h5.2c0-.9.4-1.7 1-2.2A6 6 0 0 0 12 4z"/><g class="rays"><path d="M12 .6v1.4M4.2 3.6l1 1M19.8 3.6l-1 1M1.6 10.5h1.5M20.9 10.5h1.5"/></g>`},
+  reflector:  {n:'Reflector',        s:`<path d="M2.5 8l6-3v13l-6-3z"/><path d="M8.5 7.5h2.5v8H8.5"/><path d="M5 18v3h4"/><g class="rays"><path d="M14 6.5l7.5-3M14 11.5h8.5M14 16.5l7.5 3"/></g>`},
+  motor3:     {n:'Motor 3~',         s:motorSym('3')},
+  motor1:     {n:'Motor 1~',         s:motorSym('1')},
+  bomba:      {n:'Bomba',            s:`<circle cx="12" cy="12" r="8"/><path d="M12 4l6.9 12H5.1z"/><circle class="spin" cx="12" cy="12" r="10.6" stroke-dasharray="2.6 2.6"/>`},
+  ventilador: {n:'Ventilador',       s:`<circle cx="12" cy="12" r="10"/><g class="spin"><path d="M12 12c-1-4 .2-7 2.6-6.6 2.4.4 1.3 4.2-2.6 6.6z"/><path d="M12 12c-1-4 .2-7 2.6-6.6 2.4.4 1.3 4.2-2.6 6.6z" transform="rotate(120 12 12)"/><path d="M12 12c-1-4 .2-7 2.6-6.6 2.4.4 1.3 4.2-2.6 6.6z" transform="rotate(240 12 12)"/></g><circle cx="12" cy="12" r="1.2"/>`},
+  aire:       {n:'Aire acond.',      s:`<rect x="2" y="4" width="20" height="8" rx="2"/><path d="M5 9.5h14"/><g class="spin"><path d="M12 14.5v7M9 16l6 4M15 16l-6 4"/></g>`},
+  pantalla:   {n:'Pantalla LED',     s:`<rect x="2" y="3.5" width="20" height="13" rx="1.2"/><path d="M8.5 21h7M12 16.5V21"/>`+[0,1,2].map(r=>[0,1,2,3,4].map(c=>`<circle class="led" style="animation-delay:${((r*5+c)*.11).toFixed(2)}s" cx="${5.5+c*3.25}" cy="${6.8+r*3.2}" r="1" stroke="none"/>`).join('')).join('')},
+  cartel:     {n:'Cartel luminoso',  s:`<rect x="2" y="5" width="20" height="11" rx="2"/><path d="M7 16v5M17 16v5"/><g class="blink">${T(12,13.4,7,'OPEN')}</g>`},
+  toma:       {n:'Tomacorriente',    s:`<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9.5 8.5v3.5M14.5 8.5v3.5M10 16.5h4"/><g class="rays"><path d="M1.5 12h1M21.5 12h1M12 1.5v1"/></g>`},
+  resistencia:{n:'Resistencia',      s:`<path d="M2 16h3l1.6-3.2 3.2 6.4 3.2-6.4 3.2 6.4 1.6-3.2H22"/><g class="waves"><path d="M8 9c-1.1-1.5 1.1-2.5 0-4.5M12 9c-1.1-1.5 1.1-2.5 0-4.5M16 9c-1.1-1.5 1.1-2.5 0-4.5"/></g>`},
+  valvula:    {n:'Válvula',          s:`<path class="fillon" d="M3 8v10l9-5zM21 8v10l-9-5z"/><path d="M12 13V5.5M8.5 5.5h7"/>`},
+  riego:      {n:'Riego',            s:`<path d="M12 21v-7M8.5 21h7"/><path d="M12 14c-3.2 0-5.4-2-6.4-5.2M12 14c3.2 0 5.4-2 6.4-5.2"/><g class="drops"><path d="M4.5 4.5v1.4M8 2.5v1.4M12 1.5v1.4M16 2.5v1.4M19.5 4.5v1.4"/></g>`},
+  porton:     {n:'Portón',           s:`<path d="M2 21V4h20v17"/><g class="slide"><path d="M5 21V7.5M9 21V7.5M13 21V7.5M17 21V7.5M4 7.5h14M4 14h14"/></g>`},
+  cerradura:  {n:'Cerradura',        s:`<rect x="5" y="11" width="14" height="10" rx="2"/><path class="lockarc" d="M8 11V7.5a4 4 0 0 1 8 0V11"/><circle class="fillon" cx="12" cy="16" r="1.6"/>`},
+  sirena:     {n:'Sirena',           s:`<path d="M7 18v-6a5 5 0 0 1 10 0v6"/><path d="M5 18h14v3H5z"/><g class="flash"><path d="M12 .8v2M4 4.5l1.5 1.5M20 4.5L18.5 6M1.2 12h2M20.8 12h2"/></g>`},
+  timbre:     {n:'Timbre',           s:`<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l2 2H4z"/><path d="M10 21.5h4"/><g class="flash"><path d="M2 8.5a9 9 0 0 1 2-4M22 8.5a9 9 0 0 0-2-4"/></g>`},
+  camara:     {n:'Cámara',           s:`<rect x="2" y="7" width="14" height="10" rx="2"/><path d="M16 11l6-3v8l-6-3"/><circle class="blink" cx="5.5" cy="10" r="1.3" fill="#ef4444" stroke="none"/>`},
+  compresor:  {n:'Compresor',        s:`<circle cx="12" cy="12" r="8"/><path d="M5.2 8.2l13.6 2.2M5.2 15.8l13.6-2.2"/><circle class="spin" cx="12" cy="12" r="10.6" stroke-dasharray="2.6 2.6"/>`},
+  cinta:      {n:'Cinta transp.',    s:`<circle class="spin" cx="6" cy="15" r="3.2" stroke-dasharray="2 1.4"/><circle class="spin" cx="18" cy="15" r="3.2" stroke-dasharray="2 1.4"/><path d="M6 11.8h12M6 18.2h12"/><g class="slide"><rect x="8" y="7" width="5" height="4.8"/></g>`},
+  contactor:  {n:'Contactor',        s:`<rect x="6" y="4" width="12" height="16" rx="1"/><path d="M12 1v3M12 20v3"/>${T(12,15.4,9,'K')}`},
+  tablero:    {n:'Tablero',          s:`<rect x="4" y="2.5" width="16" height="19" rx="1.5"/><path d="M8 7h8M8 11h8M8 15h3"/><path class="rays" d="M15 13.5l-1.5 3h2l-1.5 3"/>`},
+};
+const ICON_KEYS = Object.keys(ICONS);
+const svgIcon = (k, cls='ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${(ICONS[k]||ICONS.power).s}</svg>`;
+function guessIcon(name){
+  const n=String(name||'').toLowerCase();
+  const rules=[[/reflector/,'reflector'],[/luz|luces|lampara|lámpara|ilumin|foco/,'luz'],[/bomba/,'bomba'],[/compres/,'compresor'],[/motor/,'motor3'],
+    [/port[oó]n|porton|garage|cochera/,'porton'],[/sirena|alarma/,'sirena'],[/timbre/,'timbre'],[/pantalla|led|monitor/,'pantalla'],[/cartel|letrero/,'cartel'],
+    [/aire|a\.a|split/,'aire'],[/ventil|extractor/,'ventilador'],[/riego|aspers|sector/,'riego'],[/v[aá]lvula/,'valvula'],[/c[aá]mara|cctv/,'camara'],
+    [/toma/,'toma'],[/resist|calef|horno|termo|ducha/,'resistencia'],[/cerrad|electroim|puerta/,'cerradura'],[/cinta|transport/,'cinta'],[/contactor/,'contactor'],[/tablero/,'tablero']];
+  for(const [re,k] of rules) if(re.test(n)) return k;
+  return 'power';
+}
+
+
+// ---------- Configuración ----------
+const mkRelay = i => ({name:'Relé '+(i+1), pulse:1, delay:10});
+const mkRule = b => ({b, relay:-1, action:'none', sec:1});
+const mkInput = (i,b) => ({name:'Entrada '+(i+1), kind:'Sensor', invert:false, onAct:mkRule(b), onDeact:mkRule(b)});
+function fitBoard(b){
+  b.relays = b.relays||[]; b.inputs = b.inputs||[];
+  for(let i=b.relays.length;i<b.nRel;i++) b.relays.push(mkRelay(i)); b.relays.length = b.nRel;
+  for(let i=b.inputs.length;i<b.nIn;i++) b.inputs.push(mkInput(i,b.id)); b.inputs.length = b.nIn;
+  b.relays = b.relays.map((r,i)=>{ const o=Object.assign(mkRelay(i), r); if(!o.icon) o.icon=guessIcon(o.name); return o; });
+  b.inputs = b.inputs.map((x,i)=>{ const o=Object.assign(mkInput(i,b.id), x);
+    o.onAct=Object.assign(mkRule(b.id), x.onAct||{}); o.onDeact=Object.assign(mkRule(b.id), x.onDeact||{});
+    if(!o.onAct.b) o.onAct.b=b.id; if(!o.onDeact.b) o.onDeact.b=b.id; return o; });
+  return b;
+}
+const mkBoard = (sn, name, nRel=4, nIn=4) => fitBoard({id:uid(), sn:String(sn||''), name, pass:'0', nRel, nIn, relays:[], inputs:[]});
+function loadCfg(){
+  const c = ls.get('cfg', {});
+  const o = {url:c.url||'wss://mqtt.flespi.io', user:c.user||'', passw:c.passw||'', name:c.name||'', boards:c.boards||[], auth:c.auth||null, updated:c.updated||0, clients:c.clients||[], client:c.client||null};
+  if(!c.boards && c.sn){ // migración desde la versión de un solo módulo
+    const b = {id:uid(), sn:c.sn, name:'Módulo 1', pass:c.pass||'0', nRel:4, nIn:4, relays:c.relays||[], inputs:c.inputs||[]};
+    o.boards = [b];
+  }
+  o.boards.forEach(fitBoard);
+  return o;
+}
+const PUB = Object.assign({url:'wss://mqtt.flespi.io', token:''}, window.MRSC_PUBLIC||{});
+let cfg = loadCfg();
+const save = () => { cfg.updated=Date.now(); ls.set('cfg', cfg); if(typeof cloudPushSoon==='function') cloudPushSoon(); };
+const pfx = b => '/dingtian/relay'+String(b.sn).trim();
+const byId = id => cfg.boards.find(b=>b.id===id);
+const bySn = sn => cfg.boards.find(b=>String(b.sn)===String(sn));
+
+// ---------- Acceso: operador / administrador ----------
+let admin = !cfg.auth && !cfg.client;   // sin administrador creado todavía: acceso libre para la configuración inicial
+let idleT = null;
+const IDLE_MS = 10*60*1000;
+async function sha(t){
+  try{ const d=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+  catch(e){ let h1=0x811c9dc5,h2=0x1b873593; for(let i=0;i<t.length;i++){h1=Math.imul(h1^t.charCodeAt(i),16777619);h2=Math.imul(h2^t.charCodeAt(i),2246822507);} return 'f'+(h1>>>0).toString(16)+(h2>>>0).toString(16); }
+}
+const pwHash = (u,p,salt) => sha(salt+'|'+String(u).trim().toLowerCase()+'|'+p);
+function needAdmin(){ if(admin) return false; toast('🔒 Solo el administrador puede hacer esto'); return true; }
+function applyMode(){
+  document.body.classList.toggle('op', !admin);
+  const b=$('lockBtn'); b.classList.toggle('adm', admin); b.textContent = admin ? '🔓' : '🔒';
+  b.title = admin ? 'Bloquear (modo operador)' : 'Acceso de administrador';
+  if(!admin && curTab!=='rel') tab('rel');
+  renderRel(); renderAuth();
+  clearTimeout(idleT); if(admin && cfg.auth) idleT=setTimeout(()=>{ logout(); toast('Sesión de administrador cerrada por inactividad'); }, IDLE_MS);
+}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev, ()=>{ if(admin && cfg.auth){ clearTimeout(idleT); idleT=setTimeout(()=>{ logout(); toast('Sesión de administrador cerrada por inactividad'); }, IDLE_MS); } }, {passive:true}));
+const loginFields = () => `<label>Usuario</label><input id="l_u" autocomplete="username" autocapitalize="off" oninput="clearErr(this)">
+    <label>Contraseña</label><input id="l_p" type="password" autocomplete="current-password" oninput="clearErr(this)" onkeydown="if(event.key==='Enter')doLogin()">
+    ${cfg.user || PUB.token ? '' : `<label>Token del servidor (solo la primera vez en este equipo)</label><input id="l_t" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Pegá tu token de flespi" oninput="clearErr(this)">`}
+    <div id="l_box"></div>
+    <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" id="l_go" onclick="doLogin()">Ingresar</button></div>
+    <p class="note" style="margin-top:14px"><a href="#" onclick="recoverForm();return false" style="color:var(--cy)">¿Olvidaste la contraseña? Usar código de recuperación</a></p>`;
+window.lockClick = (force) => {
+  if(admin && cfg.auth){ logout(); return; }
+  if(cfg.client && force!==true){
+    openSheet(`<h2>👤 ${esc(cfg.client.name)}</h2><p class="note">Sesión de cliente: usuario <b>${esc(cfg.client.user)}</b>. Solo podés encender y apagar los equipos asignados.</p>
+      <div class="row"><button class="btn s" onclick="lockClick(true)">Ingresar como administrador</button><button class="btn r" onclick="logoutClient()">Cerrar sesión</button></div>`); return;
+  }
+  openSheet(`<h2>🔐 Iniciar sesión</h2><p class="note">${cfg.auth ? 'Ingresá para editar módulos, nombres, reglas y la conexión.' : 'Ingresá con tu usuario y contraseña. Se carga toda tu configuración.'}</p>`+loginFields());
+  setTimeout(()=>$('l_u')&&$('l_u').focus(),250);
+};
+// ---------- Cuenta en la nube: la configuración viaja cifrada por el servidor MQTT ----------
+let sessKey = null, pushT = null, pendingPush = false, cloudWait = null;
+const b64 = u8 => btoa(String.fromCharCode(...u8));
+const unb64 = t => Uint8Array.from(atob(t), c=>c.charCodeAt(0));
+const normU = u => String(u||'').trim().toLowerCase();
+async function cloudTopic(u){ return '/mrsmartcontrol/cfg/'+(await sha('u|'+normU(u))).slice(0,24); }
+async function deriveKey(u,p){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt:new TextEncoder().encode('mrsc|'+normU(u)), iterations:150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encryptCfg(key){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(cfg))));
+  return JSON.stringify({v:1, t:cfg.updated||Date.now(), iv:b64(iv), ct:b64(ct)});
+}
+async function decryptCfg(key, msg){
+  const o = JSON.parse(msg);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(o.iv)}, key, unb64(o.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function cloudPushSoon(){ if(!admin || !sessKey || !cfg.auth) return; clearTimeout(pushT); pushT=setTimeout(cloudPush, 800); }
+async function cloudPush(){
+  if(!sessKey || !cfg.auth) return;
+  if(!client || !brokerOk){ pendingPush=true; return; }
+  try{ client.publish(await cloudTopic(cfg.auth.user), await encryptCfg(sessKey), {qos:1, retain:true}); pendingPush=false; raw('☁ Configuración guardada en la nube'); pushAllClients(); }
+  catch(e){ raw('✗ Nube: '+e.message); }
+}
+// Busca la configuración guardada para ese usuario y la descifra con la contraseña
+const WAITS = new Map();
+// Lee el mensaje retenido de un tópico (o null si no hay nada / no responde)
+function fetchRetained(topic, ms=7000){
+  return new Promise(resolve=>{
+    const w = {}; const done = v => { if(w.done) return; w.done=true; clearTimeout(w.t); WAITS.delete(topic); try{ client && client.unsubscribe(topic); }catch(e){} resolve(v); };
+    w.t = setTimeout(()=>done(null), ms); w.cb = m => done(m || null); WAITS.set(topic, w);
+    const go = () => client.subscribe(topic, {qos:1});
+    if(client && brokerOk) go(); else { connect(); if(client) client.once('connect', go); else done(null); }
+  });
+}
+async function cloudFetch(u, key, ms=7000){
+  const msg = await fetchRetained(await cloudTopic(u), ms); if(!msg) return null;
+  try{ return await decryptCfg(key, msg); }catch(e){ return false; }
+}
+// ---------- Cuentas de clientes (solo pulsadores de los módulos asignados) ----------
+async function clientTopic(u){ return '/mrsmartcontrol/u/'+(await sha('c|'+normU(u))).slice(0,24); }
+const importKc = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt','decrypt']);
+async function aesEnc(key, bytes){ const iv=crypto.getRandomValues(new Uint8Array(12)); return {iv:b64(iv), ct:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, bytes)))}; }
+async function aesDec(key, o){ return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(o.iv)}, key, unb64(o.ct))); }
+function clientData(c){
+  return {v:2, name:c.name, inst:cfg.name, url:cfg.url, token:cfg.user, updated:Date.now(),
+    boards: cfg.boards.filter(b=>(c.boards||[]).includes(b.id)).map(b=>Object.assign({}, b, {inputs:b.inputs.map(x=>Object.assign({}, x, {onAct:{b:b.id,relay:-1,action:'none',sec:1}, onDeact:{b:b.id,relay:-1,action:'none',sec:1}}))}))};
+}
+async function pushClient(c){
+  if(!client || !brokerOk || !cfg.user) return false;
+  const kc = await importKc(unb64(c.kc));
+  const d = await aesEnc(kc, new TextEncoder().encode(JSON.stringify(clientData(c))));
+  client.publish(await clientTopic(c.user), JSON.stringify({v:2, w:c.w, d}), {qos:1, retain:true}); return true;
+}
+async function pushAllClients(){ for(const c of cfg.clients||[]){ try{ await pushClient(c); }catch(e){ raw('✗ Cliente '+c.user+': '+e.message); } } }
+async function readClientPkg(msg, key){ const o=JSON.parse(msg); const kcRaw = await aesDec(key, o.w); const data = JSON.parse(new TextDecoder().decode(await aesDec(await importKc(kcRaw), o.d))); return {kc:b64(kcRaw), data}; }
+function enterClient(u, cl){
+  const d = cl.data;
+  cfg = {url:d.url||'wss://mqtt.flespi.io', user:d.token||'', passw:'', name:d.inst||'', boards:d.boards||[], auth:null, clients:[], client:{user:u, name:d.name||u, kc:cl.kc}, updated:d.updated||0};
+  cfg.boards.forEach(fitBoard); ls.set('cfg', cfg);
+  admin=false; sessKey=null; closeSheet(); hideWelcome(); connect(); renderAll(); paintEstop(); applyMode();
+  addEv('sys','Ingreso de '+cfg.client.name); toast('👋 Bienvenido, '+cfg.client.name);
+}
+async function refreshClient(){
+  if(!cfg.client) return;
+  const msg = await fetchRetained(await clientTopic(cfg.client.user), 10000);
+  if(!msg){ if(brokerOk){ toast('Tu acceso fue dado de baja. Consultá con MR Electromecánica.'); setTimeout(logoutClient, 2500); } return; }
+  try{ const o=JSON.parse(msg); const d=JSON.parse(new TextDecoder().decode(await aesDec(await importKc(unb64(cfg.client.kc)), o.d)));
+    const tokChanged = d.token && d.token!==cfg.user;
+    Object.assign(cfg, {url:d.url||cfg.url, user:d.token||cfg.user, name:d.inst||cfg.name, boards:d.boards||[], updated:d.updated});
+    cfg.client.name=d.name||cfg.client.name; cfg.boards.forEach(fitBoard); ls.set('cfg', cfg); renderAll(); if(tokChanged) connect(); else subscribeAll();
+  }catch(e){ raw('✗ Actualizar cliente: '+e.message); }
+}
+window.logoutClient = () => { try{ localStorage.removeItem('mr_cfg'); localStorage.removeItem('mr_st3'); localStorage.removeItem('mr_stats3'); }catch(e){} location.reload(); };
+function applyCloudCfg(c){
+  cfg = Object.assign({url:'wss://mqtt.flespi.io', user:'', passw:'', name:''}, c); cfg.boards = cfg.boards||[]; cfg.boards.forEach(fitBoard);
+  ls.set('cfg', cfg); renderAll(); paintEstop();
+}
+
+window.clearErr = el => { el.classList.remove('bad'); const n=el.nextElementSibling; if(n && n.classList.contains('ferr')) n.remove(); const b=$('l_box'); if(b && el.id==='l_u') b.innerHTML=''; };
+function fieldErr(id, msg){ const el=$(id); if(!el) { toast(msg); return; } clearErr(el); el.classList.add('bad'); const d=document.createElement('div'); d.className='ferr'; d.textContent='✖ '+msg; el.after(d); el.focus(); }
+function noAccount(u){
+  const b=$('l_box'); if(!b) return;
+  b.innerHTML = `<div class="noacc"><b>La cuenta "${esc(u)}" no existe todavía.</b><p class="note" style="margin:6px 0 10px">Revisá cómo escribiste el usuario. Si sos cliente, pedile tu usuario a MR Electromecánica. Si sos el instalador y es la primera vez, creá tu administrador:</p>
+    <button class="btn" style="width:100%" onclick="authForm(${JSON.stringify(String(u)).replace(/"/g,'&quot;')})">Crear la cuenta "${esc(u)}"</button></div>`;
+}
+
+let fails=0;
+window.doLogin = async () => {
+  const u=$('l_u').value, p=$('l_p').value, tk=$('l_t') ? $('l_t').value.trim() : '';
+  if(!u){ fieldErr('l_u','Escribí tu usuario'); return; }
+  if(!p){ fieldErr('l_p','Escribí tu contraseña'); return; }
+  if($('l_t') && !tk && !cfg.user && !PUB.token){ fieldErr('l_t','Falta el token del servidor'); return; }
+  const btn=$('l_go'); if(btn){ btn.disabled=true; btn.textContent='Verificando…'; }
+  const finish = () => { if(btn){ btn.disabled=false; btn.textContent='Ingresar'; } };
+  let key=null; try{ key = await deriveKey(u,p); }catch(e){}
+  const localOk = cfg.auth && normU(u)===normU(cfg.auth.user) && await pwHash(u,p,cfg.auth.salt)===cfg.auth.hash;
+  if(tk && tk!==cfg.user){ cfg.user=tk; ls.set('cfg',cfg); connect(); }
+  let cloud = null, cl = null;
+  if(key && (cfg.user || PUB.token)){
+    toast('Buscando tu cuenta en el servidor…');
+    const ms = localOk?3500:8000;
+    const ctop = await clientTopic(u);
+    // se continúa apenas aparece una de las dos cuentas (administrador o cliente)
+    const r = await new Promise(resolve=>{ const out={adm:null, cmsg:null}; let n=0; const fin=()=>{ if(++n===2) resolve(out); };
+      cloudFetch(u, key, ms).then(v=>{ out.adm=v; if(v) resolve(out); fin(); });
+      fetchRetained(ctop, ms).then(v=>{ out.cmsg=v; if(v) resolve(out); fin(); }); });
+    const adm = r.adm, cmsg = r.cmsg;
+    cloud = adm;
+    if(cmsg){ try{ cl = await readClientPkg(cmsg, key); }catch(e){ cl = false; } }
+  }
+  if(cl && cl.data && !localOk){ finish(); fails=0; enterClient(u, cl); return; }
+  if(cloud && cloud.auth){
+    if(!localOk || (cloud.updated||0) > (cfg.updated||0)) applyCloudCfg(cloud);
+    sessKey=key; fails=0; admin=true; closeSheet(); hideWelcome(); finish(); applyMode(); connect(); addEv('sys','Ingreso de administrador (cuenta en la nube)'); toast('🔓 Bienvenido, '+cfg.auth.user);
+  } else if(localOk){
+    sessKey=key; fails=0; admin=true; closeSheet(); finish(); applyMode(); addEv('sys','Ingreso de administrador'); toast('🔓 Modo administrador'); cloudPushSoon();
+  } else {
+    finish(); fails++; addEv('err','Intento de acceso fallido');
+    const userKnown = cfg.auth && normU(u)===normU(cfg.auth.user);
+    if(cloud===false || cl===false || userKnown) fieldErr('l_p','Contraseña incorrecta');
+    else if(!cfg.user && !PUB.token) fieldErr($('l_t')?'l_t':'l_u','Falta el token del servidor (cargalo en Ajustes)');
+    else if(!brokerOk) toast('Sin conexión con el servidor: revisá internet y el token');
+    else if(!cfg.auth && !cfg.client){ fieldErr('l_u','No existe una cuenta con este usuario'); noAccount(u); }
+    else fieldErr('l_u','Usuario incorrecto');
+    if(fails>2) await new Promise(r=>setTimeout(r, Math.min(8000, 600*fails)));
+  }
+};
+window.enterOperator = () => { sessKey=null; admin=false; closeSheet(); applyMode(); toast('🔒 Modo operador'); };
+window.logout = () => { if(!cfg.auth) return; clearTimeout(pushT); if(pendingPush) cloudPush(); sessKey=null; admin=false; closeSheet(); applyMode(); toast('🔒 Modo operador'); };
+window.recoverForm = () => openSheet(`<h2>Recuperar acceso</h2><p class="note">Ingresá el código de recuperación que se mostró al crear el administrador y elegí una contraseña nueva.</p>
+  <label>Código de recuperación</label><input id="r_c" autocapitalize="characters" autocomplete="off">
+  <label>Usuario nuevo</label><input id="r_u" autocapitalize="off" value="admin">
+  <label>Contraseña nueva</label><input id="r_p" type="password">
+  <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="doRecover()">Restablecer</button></div>`);
+window.doRecover = async () => {
+  const c=$('r_c').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(await sha(cfg.auth.salt+'|R|'+c)!==cfg.auth.rhash){ await new Promise(r=>setTimeout(r,1500)); toast('Código incorrecto'); return; }
+  const u=$('r_u').value.trim(), p=$('r_p').value; if(!u||p.length<4){ toast('Usuario y contraseña (mínimo 4 caracteres)'); return; }
+  cfg.auth.user=u; cfg.auth.hash=await pwHash(u,p,cfg.auth.salt); try{ sessKey=await deriveKey(u,p); }catch(e){} admin=true; save(); cloudPush(); closeSheet(); applyMode(); addEv('sys','Contraseña restablecida con código de recuperación'); toast('Contraseña nueva guardada');
+};
+function renderAuth(){
+  const el=$('authBox'); if(!el) return;
+  el.innerHTML = cfg.auth
+    ? `<p class="note">Administrador: <b>${esc(cfg.auth.user)}</b>. El operador solo ve los pulsadores para encender y apagar. La sesión se cierra sola a los 10 minutos sin uso.</p>
+       <p class="note">☁ Cuenta en la nube: ${sessKey?'<b style="color:#4ade80">sincronizada</b>. Cada cambio se guarda cifrado en el servidor.':'se sincroniza cuando ingresás con tu contraseña.'} En otro equipo: instalá la app → 🔒 → usuario, contraseña y token.</p>
+       <div class="row"><button class="btn s" onclick="authForm()">Cambiar usuario / contraseña</button><button class="btn" onclick="logout()">🔒 Bloquear</button></div>`
+    : `<div class="warn" style="margin:0 0 8px">Todavía no creaste el administrador: cualquiera puede editar la app.</div>
+       <button class="btn" style="width:100%" onclick="authForm()">Crear usuario y contraseña (instalación nueva)</button>
+       <button class="btn s" style="width:100%;margin-top:8px" onclick="lockClick()">Ya tengo cuenta: iniciar sesión</button>`;
+}
+window.authForm = (pre) => { if(needAdmin()) return; openSheet(`<h2>${cfg.auth?'Cambiar acceso':'Crear administrador'}</h2>
+  <label>Usuario</label><input id="a_u" autocapitalize="off" oninput="clearErr(this)" value="${esc(cfg.auth?cfg.auth.user:(typeof pre==='string'&&pre?pre:'admin'))}">
+  <label>Contraseña (mínimo 4 caracteres)</label><input id="a_p" type="password" autocomplete="new-password" oninput="clearErr(this)">
+  <label>Repetir contraseña</label><input id="a_p2" type="password" autocomplete="new-password" oninput="clearErr(this)">
+  <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveAuth()">Guardar</button></div>`); };
+window.saveAuth = async () => {
+  const u=$('a_u').value.trim(), p=$('a_p').value;
+  if(!u){ fieldErr('a_u','Falta el usuario'); return; } if(p.length<4){ fieldErr('a_p','Mínimo 4 caracteres'); return; } if(p!==$('a_p2').value){ fieldErr('a_p2','Las contraseñas no coinciden'); return; }
+  const first=!cfg.auth, salt = cfg.auth ? cfg.auth.salt : Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const code = first ? Array.from(crypto.getRandomValues(new Uint8Array(8))).map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('') : null;
+  cfg.auth = {user:u, salt, hash:await pwHash(u,p,salt), rhash: first ? await sha(salt+'|R|'+code) : cfg.auth.rhash};
+  try{ sessKey = await deriveKey(u,p); }catch(e){ sessKey=null; }
+  save(); cloudPush(); renderAuth(); renderClients(); addEv('sys', first?'Administrador creado':'Acceso de administrador modificado');
+  if(first) openSheet(`<h2>✅ Administrador creado</h2><p class="note">Anotá este <b>código de recuperación</b> en un lugar seguro. Sirve para entrar si olvidás la contraseña. No se vuelve a mostrar.</p>
+    <div class="rcode">${code.slice(0,4)}-${code.slice(4)}</div>
+    <p class="note">Tu configuración queda guardada <b>cifrada en el servidor</b>: en cualquier otra computadora o celular instalás la app, tocás 🔒 y entrás con este usuario, tu contraseña y el token.</p>
+    <p class="note">Al tocar "Entendido" la app queda en <b>modo operador</b>. Para volver a editar, tocá el 🔒 de arriba.</p>
+    <div class="row"><button class="btn" onclick="enterOperator()">Entendido</button></div>`);
+  else { closeSheet(); toast('Acceso actualizado'); renderAuth(); }
+};
+
+// ---------- Estado ----------
+let ST = ls.get('st3', {});
+let STATS = ls.get('stats3', {});
+function S(b){
+  const s = ST[b.id] = ST[b.id] || {relays:[], inputs:[], rt:[], it:[], info:{}, online:null};
+  for(let i=s.relays.length;i<b.nRel;i++){ s.relays.push(null); s.rt.push(0); }
+  for(let i=s.inputs.length;i<b.nIn;i++){ s.inputs.push(null); s.it.push(0); }
+  STATS[b.id] = STATS[b.id] || [];
+  for(let i=STATS[b.id].length;i<b.nIn;i++) STATS[b.id].push({count:0,last:null});
+  return s;
+}
+const saveState = () => { ls.set('st3', ST); ls.set('stats3', STATS); };
+const isActive = (b,i) => { const v=S(b).inputs[i]; return v==null ? null : ((v===1) !== !!b.inputs[i].invert); };
+let client = null, brokerOk = false, msgCount = 0, lastMsg = 0;
+
+// ---------- Log / eventos ----------
+const rawBuf = [];
+function raw(t){ rawBuf.unshift(new Date().toLocaleTimeString()+' '+t); if(rawBuf.length>150) rawBuf.length=150; if(curTab==='cfg') $('raw').textContent=rawBuf.join('\n'); }
+window.clearLog = () => { rawBuf.length=0; $('raw').textContent=''; };
+window.copyLog = async () => { try{ await navigator.clipboard.writeText(rawBuf.join('\n')); toast('Log copiado'); }catch(e){ toast('No se pudo copiar'); } };
+let events = ls.get('events', []);
+function addEv(type, msg){ events.unshift({t:Date.now(), type, msg}); events=events.slice(0,800); ls.set('events', events); if(curTab==='ev') renderEv(); }
+const EV_IC = {in_on:'🟠', in_off:'⚪', relay:'⚡', rule:'🔁', err:'⚠️', sys:'ℹ️'};
+const EV_F = {all:'Todos', in:'Entradas', relay:'Relés', rule:'Reglas', sys:'Sistema'};
+let evFilter = 'all';
+function renderEv(){
+  $('evChips').innerHTML = Object.entries(EV_F).map(([k,v])=>`<button class="chip ${k===evFilter?'a':''}" data-f="${k}">${v}</button>`).join('');
+  $('evChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{evFilter=b.dataset.f; renderEv();});
+  const ev = events.filter(e => evFilter==='all' || (evFilter==='in' ? e.type.startsWith('in_') : evFilter==='sys' ? (e.type==='sys'||e.type==='err') : e.type===evFilter));
+  if(!ev.length){ $('evList').innerHTML='<div class="empty">Sin eventos todavía</div>'; return; }
+  let lastDay='';
+  $('evList').innerHTML = ev.slice(0,300).map(e=>{ const d=new Date(e.t), day=d.toLocaleDateString();
+    const h = day!==lastDay ? `<div class="mut" style="margin:10px 0 2px;font-weight:700">${day}</div>` : ''; lastDay=day;
+    return h+`<div class="ev"><span class="t">${d.toLocaleTimeString()}</span><span>${EV_IC[e.type]||'•'}</span><span>${esc(e.msg)}</span></div>`; }).join('');
+}
+window.shareEvents = async () => {
+  const csv = 'fecha;hora;tipo;detalle\n'+events.map(e=>{const d=new Date(e.t); return `${d.toLocaleDateString()};${d.toLocaleTimeString()};${e.type};"${String(e.msg).replace(/"/g,'""')}"`;}).join('\n');
+  try{ if(navigator.share){ await navigator.share({title:'Eventos '+(cfg.name||'MR SmartControl'), text:csv}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(csv); toast('CSV copiado'); }catch(e){ toast('No se pudo compartir'); }
+};
+window.askClear = () => needAdmin() ? null : openSheet(`<h2>¿Borrar el historial?</h2><p class="note">Se borran todos los eventos guardados en este dispositivo.</p>
+  <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn r" onclick="clearEv()">Borrar</button></div>`);
+window.clearEv = () => { events=[]; ls.set('events',[]); closeSheet(); renderEv(); };
+
+// ---------- MQTT ----------
+const ago = t => { if(!t) return ''; const s=Math.round((Date.now()-t)/1000); return s<60?'hace '+s+' s':s<3600?'hace '+Math.round(s/60)+' min':'hace '+Math.round(s/3600)+' h'; };
+function setLed(dot, txt, kind, text){ $(dot).className='dot '+kind; $(txt).textContent=text; }
+function paintConn(){
+  if(!client) setLed('dBroker','tBroker','', 'SERVIDOR');
+  else setLed('dBroker','tBroker', brokerOk?'ok':'wait', brokerOk?'SERVIDOR':'CONECTANDO');
+  const nb = cfg.boards.length, on = cfg.boards.filter(b=>S(b).online===true).length, off = cfg.boards.filter(b=>S(b).online===false).length;
+  setLed('dBoard','tBoard', !nb?'':off?'err':on===nb?'ok':brokerOk?'wait':'', `MÓDULOS ${on}/${nb}`);
+  $('sMod').textContent = on+'/'+nb;
+  $('boardName').textContent = cfg.name || 'MR SmartControl';
+  $('snLbl').textContent = cfg.client ? '👤 '+cfg.client.name : nb ? nb+(nb===1?' módulo':' módulos')+' · '+cfg.boards.reduce((a,b)=>a+b.nRel,0)+' relés' : 'Sin módulos';
+  $('setupWarn').classList.toggle('hide', !!(cfg.user && nb) || !!cfg.client);
+  $('diag').innerHTML = `Servidor: <b>${esc(cfg.url)}</b> · ${brokerOk?'conectado':'sin conexión'}<br>Mensajes recibidos: ${msgCount}${lastMsg?' · último '+new Date(lastMsg).toLocaleTimeString():''}<br>`+
+    cfg.boards.map(b=>{const s=S(b); return `• <b>${esc(b.name)}</b> SN ${esc(b.sn)} · ${s.online===true?'en línea':s.online===false?'fuera de línea':'sin dato'}${s.info.ip?' · IP '+esc(s.info.ip):''}${s.info.mac?' · MAC '+esc(s.info.mac):''} · <code>${esc(pfx(b))}</code>`;}).join('<br>');
+}
+function subscribeAll(){ if(!client||!brokerOk) return; cfg.boards.forEach(b=>{ if(b.sn) client.subscribe(pfx(b)+'/out/#', {qos:0}); }); raw('✓ Suscripto a '+cfg.boards.length+' módulo(s)'); }
+function connect(){
+  if(client){ try{ client.end(true); }catch(e){} client=null; }
+  brokerOk=false; paintConn();
+  const tok = cfg.user || PUB.token, url = cfg.user ? cfg.url : (PUB.url || cfg.url);
+  if(!url || !tok) return;
+  raw('Conectando a '+cfg.url);
+  client = mqtt.connect(url, {username:tok, password:(cfg.user && cfg.passw)||undefined, clientId:'mrapp-'+Math.random().toString(16).slice(2,10),
+    keepalive:30, reconnectPeriod:3000, connectTimeout:10000, clean:true, protocolVersion:4});
+  client.on('connect', ()=>{ brokerOk=true; raw('✓ Conectado al servidor'); paintConn(); subscribeAll(); if(pendingPush) cloudPush(); if(admin && cfg.auth && (cfg.clients||[]).length) pushAllClients(); });
+  client.on('reconnect', ()=>{ raw('… reconectando'); paintConn(); });
+  client.on('close', ()=>{ if(brokerOk) raw('✗ Conexión cerrada'); brokerOk=false; paintConn(); });
+  client.on('error', e=>{ raw('✗ '+e.message); if(/auth|Not authorized|Bad user/i.test(e.message)) toast('Usuario/token rechazado por el servidor'); });
+  client.on('message', onMsg);
+}
+const toBit = v => { v=String(v).trim().toUpperCase(); return (v==='ON'||v==='HIGH'||v==='1'||v==='TRUE') ? 1 : 0; };
+const jStatus = m => { try{ const j=JSON.parse(m); if(j && j.status!=null) return j.status; }catch(e){} return m; };
+function onMsg(topic, payload){
+  const msg = payload.toString(); msgCount++; lastMsg=Date.now();
+  const wt = WAITS.get(topic); if(wt){ wt.cb(msg); return; }
+  if(topic.startsWith('/mrsmartcontrol/')) return;
+  const m0 = topic.match(/^\/dingtian\/relay([^/]+)\/out\/(.+)$/); if(!m0) return;
+  const sn = m0[1], k = m0[2];
+  if(discovering) addFound(sn, k, msg);
+  const b = bySn(sn); if(!b) return;
+  const s = S(b); raw('← '+b.name+' '+k+' '+msg);
+  let m;
+  if((m = k.match(/^r(\d+)$/)) || (m = k.match(/^relay(\d+)$/))){
+    const i=+m[1]-1; if(i<0||i>=b.nRel) return;
+    s.relays[i]=toBit(jStatus(msg)); s.rt[i]=Date.now(); setOnline(b,true); onRelayMsg(b, i, s.relays[i]); paintRel();
+  } else if((m = k.match(/^i(\d+)$/)) || (m = k.match(/^input(\d+)$/))){
+    const i=+m[1]-1; if(i<0||i>=b.nIn) return;
+    onInput(b, i, toBit(jStatus(msg))); setOnline(b,true);
+  } else if(k==='lwt_availability'){ setOnline(b, msg.trim().toLowerCase()==='online');
+  } else if(k==='relay_cnt' || k==='input_cnt'){
+    const n = parseInt(msg,10); const key = k==='relay_cnt' ? 'nRel' : 'nIn';
+    if(n>0 && n<=32 && b[key]!==n){ b[key]=n; fitBoard(b); S(b); save(); renderAll(); toast(`${b.name}: ${n} ${k==='relay_cnt'?'relés':'entradas'} detectados`); }
+    s.info[k]=msg.trim(); setOnline(b,true);
+  } else if(['ip','sn','mac'].includes(k)){ s.info[k]=msg.trim(); setOnline(b,true); }
+  saveState(); paintConn();
+}
+function setOnline(b, on){ const s=S(b); if(s.online!==null && s.online!==on) addEv(on?'sys':'err', `${b.name}: ${on?'en línea':'fuera de línea'}`); s.online=on; }
+function onInput(b, i, lv){
+  const s=S(b), prev=s.inputs[i]; s.inputs[i]=lv; s.it[i]=Date.now();
+  if(prev!=null && prev!==lv){
+    const c=b.inputs[i], a=isActive(b,i), stt=STATS[b.id][i];
+    if(a) stt.count++; stt.last=Date.now();
+    addEv(a?'in_on':'in_off', `${b.name} · ${c.name} (I${i+1}) → ${a?'ACTIVA':'en reposo'}`);
+    if(a){ toast('🔔 '+c.name+' activada'); try{ navigator.vibrate && navigator.vibrate(150); }catch(e){} }
+    if(a && c.kind==='Parada de emergencia') triggerEstop('por '+c.name+' ('+b.name+' I'+(i+1)+')');
+    else runRule(a?c.onAct:c.onDeact, c.name);
+  }
+  paintIn();
+}
+function publishCmd(b, i, action, sec, quiet){
+  if(estop && action!=='off'){ toast('⛔ Parada de emergencia activa: rearmá primero'); return false; }
+  if(!client || !brokerOk){ if(!quiet) toast('Sin conexión con el servidor'); raw('✗ Sin conexión: orden no enviada'); return false; }
+  if(!b || !b.sn){ toast('Módulo sin número de serie'); return false; }
+  const P = {on:['ON/OFF','ON',0], off:['ON/OFF','OFF',0],
+    pulse:['JOGGING','ON',Math.min(255,Math.max(1,Math.round(sec*10)))],
+    delay:['DELAY','ON',Math.min(65535,Math.max(1,Math.round(sec)))]}[action];
+  const body = JSON.stringify({type:P[0], idx:String(i+1), status:P[1], time:String(P[2]), pass:String(b.pass||'0')});
+  client.publish(pfx(b)+'/in/control', body, {qos:1});
+  raw('→ '+b.name+' in/control '+body);
+  return true;
+}
+// ---------- Confirmación de órdenes: 3 intentos y advertencia ----------
+const CONFIRM_MS = 3500, MAX_TRIES = 3;
+const PEND = {}, FAILED = {};
+let failQ = [], failT = null;
+const pkey = (b,i) => b.id+'_'+i;
+function track(b, i, action, sec, src){
+  if(estop && action!=='off'){ toast('⛔ Parada de emergencia activa: rearmá primero'); return false; }
+  const k=pkey(b,i); if(PEND[k]) clearTimeout(PEND[k].t);
+  delete FAILED[k];
+  // órdenes masivas (todos, reglas, parada): si el relé ya está confirmado en ese estado, se envía sin esperar respuesta
+  if(src && action!=='pulse' && action!=='delay' && S(b).relays[i]===(action==='off'?0:1) && S(b).online!==false){ delete PEND[k]; publishCmd(b,i,action,sec,true); paintRel(); return true; }
+  const p = PEND[k] = {b, i, action, sec, src, desired: action==='off'?0:1, attempt:0, t:null};
+  attempt(p); return true;
+}
+function attempt(p){
+  p.attempt++; p.since=Date.now();
+  if(p.attempt>1) raw(`↻ Reintento ${p.attempt}/${MAX_TRIES}: ${p.b.name} · ${p.b.relays[p.i].name}`);
+  publishCmd(p.b, p.i, p.action, p.sec, true);
+  paintRel();
+  p.t = setTimeout(()=>{
+    if(PEND[pkey(p.b,p.i)]!==p) return;
+    const s=S(p.b);
+    if(p.attempt<MAX_TRIES) attempt(p); else failCmd(p);
+  }, CONFIRM_MS);
+}
+function confirmOk(p){ clearTimeout(p.t); delete PEND[pkey(p.b,p.i)]; if(p.attempt>1) addEv('sys', `${p.b.name} · ${p.b.relays[p.i].name}: confirmado al intento ${p.attempt}`); paintRel(); }
+function onRelayMsg(b, i, v){
+  const p = PEND[pkey(b,i)]; if(!p) return;
+  if(p.action==='pulse' || p.action==='delay' || v===p.desired) confirmOk(p);
+}
+function failCmd(p){
+  const k=pkey(p.b,p.i); delete PEND[k]; FAILED[k]=Date.now(); paintRel();
+  const s=S(p.b), what = p.action==='off'?'APAGAR':p.action==='on'?'ENCENDER':ACT[p.action];
+  addEv('err', `⚠ SIN CONFIRMACIÓN: ${p.b.name} · ${p.b.relays[p.i].name} no respondió a ${what} (${MAX_TRIES} intentos)${p.src?' · '+p.src:''}`);
+  failQ.push({p, what, off: s.online===false}); clearTimeout(failT); failT=setTimeout(showFailAlert, 400);
+}
+function beep(){ try{ const a=new (window.AudioContext||window.webkitAudioContext)(); [0,.28,.56].forEach(t=>{ const o=a.createOscillator(), g=a.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=.08; o.connect(g); g.connect(a.destination); o.start(a.currentTime+t); o.stop(a.currentTime+t+.18); }); }catch(e){} }
+function showFailAlert(){
+  const list = failQ.splice(0); if(!list.length) return;
+  beep(); try{ navigator.vibrate && navigator.vibrate([400,150,400,150,400]); }catch(e){}
+  try{ if('Notification' in window && Notification.permission==='granted') new Notification('MR SmartControl: orden sin confirmar', {body: list.map(x=>x.p.b.relays[x.p.i].name+' → '+x.what).join(', '), icon:'icon-192.png'}); }catch(e){}
+  const anyOff = list.some(x=>x.off) || !brokerOk;
+  openSheet(`<div class="alertbox"><h2 style="color:#f87171">⚠ El módulo no confirmó la orden</h2>
+    <p class="note" style="color:#fecaca">Se intentó <b>${MAX_TRIES} veces</b> y no hubo respuesta. El pulsador queda con el último estado confirmado.</p>
+    <ul>${list.map(x=>`<li><b>${esc(x.p.b.relays[x.p.i].name)}</b> (${esc(x.p.b.name)}, R${x.p.i+1}) → ${x.what}</li>`).join('')}</ul></div>
+    <p class="note"><b>Revisá:</b> ${!brokerOk?'<b style="color:#f87171">este equipo no tiene conexión con el servidor</b> · ':''}${anyOff?'el módulo figura <b>fuera de línea</b> · ':''}que el módulo tenga alimentación, que el router tenga internet y que el cable o el WiFi del módulo estén bien.</p>
+    <div class="row"><button class="btn s" onclick="closeSheet()">Cerrar</button><button class="btn" onclick="retryFailed()">Reintentar</button></div>`);
+  window.__lastFails = list;
+}
+window.retryFailed = () => { const l=window.__lastFails||[]; closeSheet(); l.forEach(x=>track(x.p.b, x.p.i, x.p.action, x.p.sec, x.p.src)); };
+
+window.relayCmd = (bid, i, action) => { if(!admin && action!=='on' && action!=='off') return;
+  const b=byId(bid), r=b.relays[i], sec = action==='pulse'?r.pulse:r.delay;
+  if(PEND[pkey(b,i)]) return;
+  if(!track(b, i, action, sec)) return;
+  try{ navigator.vibrate && navigator.vibrate(20); }catch(e){}
+  addEv('relay', `${b.name} · ${r.name} (R${i+1}) → ${ACT[action]}${action==='pulse'?' '+r.pulse+'s':action==='delay'?' '+r.delay+'s':''}`);
+};
+window.pressRelay = (bid, i) => { try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} if(!admin && byId(bid).relays[i].hidden) return; const b=byId(bid); relayCmd(bid, i, S(b).relays[i]===1 ? 'off' : 'on'); };
+window.boardAll = (bid, on) => { if(needAdmin()) return; const b=byId(bid); for(let i=0;i<b.nRel;i++) if(!track(b, i, on?'on':'off', 0, 'Todos')) return; addEv('relay', `${b.name}: todos → ${on?'ENCENDER':'APAGAR'}`); };
+window.allSet = on => { if(needAdmin()) return; for(const b of cfg.boards) for(let i=0;i<b.nRel;i++) if(!track(b, i, on?'on':'off', 0, 'Todos')) return; addEv('relay', 'Todos los módulos → '+(on?'ENCENDER':'APAGAR')); };
+function runRule(rule, src){
+  if(!rule || rule.relay<0 || rule.action==='none') return;
+  const b = byId(rule.b); if(!b || rule.relay>=b.nRel) return;
+  if(track(b, rule.relay, rule.action, rule.sec, 'regla: '+src)) addEv('rule', `Regla (${src}): ${b.name} · ${b.relays[rule.relay].name} → ${ACT[rule.action]}`);
+  else addEv('err', `Regla (${src}) no ejecutada`);
+}
+
+// ---------- Parada de emergencia ----------
+let estop = ls.get('estop', false);
+function sendAllOff(){ for(const b of cfg.boards) for(let i=0;i<b.nRel;i++) track(b,i,'off',0,'PARADA DE EMERGENCIA'); return !!(client && brokerOk); }
+function triggerEstop(src){
+  estop = true; const ok = sendAllOff(); ls.set('estop', true);
+  addEv('err', '⛔ PARADA DE EMERGENCIA '+src+(ok?'':' (sin conexión: comando NO enviado)'));
+  try{ navigator.vibrate && navigator.vibrate([300,100,300]); }catch(e){}
+  toast(ok ? '⛔ Parada de emergencia: relés apagados' : '⛔ Sin conexión: no se pudo apagar');
+  paintEstop();
+}
+window.estopPress = () => triggerEstop('desde la app');
+window.estopReset = () => openSheet(`<h2>Rearmar parada de emergencia</h2>
+  <p class="note">Verificá que la causa de la emergencia esté resuelta y que no haya nadie en zona de riesgo. Al rearmar <b>no se enciende nada</b>: solo se habilitan de nuevo los pulsadores.</p>
+  <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="doReset()">Rearmar</button></div>`);
+window.doReset = () => { estop=false; ls.set('estop', false); addEv('sys','Parada de emergencia rearmada'); closeSheet(); paintEstop(); toast('Sistema rearmado'); };
+function paintEstop(){
+  $('estop').classList.toggle('on', estop); document.body.classList.toggle('es-on', estop);
+  $('esTitle').textContent = estop ? 'Emergencia activada' : 'Parada de emergencia';
+  $('esSub').textContent = estop ? 'Relés apagados y bloqueados. Rearmá cuando sea seguro.' : 'Apaga todos los relés de todos los módulos y bloquea el encendido hasta rearmar.';
+}
+
+// ---------- Búsqueda de módulos ----------
+let discovering = false, found = {};
+window.discover = () => { if(needAdmin()) return;
+  if(!cfg.user){ toast('Primero guardá el token del servidor'); return; }
+  found = {}; $('foundBox').innerHTML = '<p class="note">Buscando módulos durante 15 s… Si no aparece, cambiá el estado de un relé o una entrada en el módulo, o reinicialo.</p>';
+  const go = () => { discovering=true; client.subscribe('/dingtian/+/out/#'); };
+  if(client && brokerOk) go(); else { connect(); client && client.once('connect', go); }
+  setTimeout(()=>{ discovering=false; try{ client.unsubscribe('/dingtian/+/out/#'); subscribeAll(); }catch(e){}
+    if(!Object.keys(found).length) $('foundBox').innerHTML='<p class="note">No apareció ningún módulo. Revisá que tengan internet y el mismo token en su configuración MQTT.</p>'; }, 15000);
+};
+function addFound(sn, k, msg){
+  const f = found[sn] = found[sn] || {};
+  if(k==='ip') f.ip=msg; if(k==='relay_cnt') f.r=parseInt(msg,10); if(k==='input_cnt') f.i=parseInt(msg,10);
+  $('foundBox').innerHTML = '<h3>MÓDULOS ENCONTRADOS</h3>'+Object.entries(found).map(([s,v])=>{ const have=bySn(s);
+    return `<div class="mrow"><div class="i"><b>SN ${esc(s)}</b><div class="mut">${v.ip?esc(v.ip)+' · ':''}${v.r?v.r+' relés':''}${v.i!=null&&!isNaN(v.i)?' · '+v.i+' entradas':''}</div></div>
+      ${have?'<span class="mut">Ya agregado</span>':`<button class="mini g" data-sn="${esc(s)}">＋ Agregar</button>`}</div>`; }).join('');
+  $('foundBox').querySelectorAll('button[data-sn]').forEach(btn=>btn.onclick=()=>{ const s=btn.dataset.sn, v=found[s];
+    const b = mkBoard(s, 'Módulo '+(cfg.boards.length+1), RCOUNTS.includes(v.r)?v.r:4, ICOUNTS.includes(v.i)?v.i:4);
+    cfg.boards.push(b); save(); subscribeAll(); renderAll(); addFound(s,'',''); toast('Módulo agregado'); });
+}
+
+// ---------- Render ----------
+let relFilter = 'all', inFilter = 'all';
+function chips(el, cur, setter){
+  if(cfg.boards.length<2){ $(el).innerHTML=''; return; }
+  $(el).innerHTML = [['all','Todos'], ...cfg.boards.map(b=>[b.id,b.name])].map(([k,v])=>`<button class="chip ${k===cur?'a':''}" data-k="${k}">${esc(v)}</button>`).join('');
+  $(el).querySelectorAll('button').forEach(x=>x.onclick=()=>setter(x.dataset.k));
+}
+function modHead(b, extra){ const s=S(b);
+  const led = s.online===true?'ok':s.online===false?'err':'';
+  return `<div class="modh"><div><b>${esc(b.name)}</b><div class="tag">SN ${esc(b.sn||'—')} · ${b.nRel} RELÉS · ${b.nIn} ENTRADAS</div></div>
+    <div class="r">${extra||''}<span class="led-s"><span class="dot ${led}"></span></span></div></div>`; }
+function renderRel(){
+  chips('relChips', relFilter, k=>{relFilter=k; renderRel();});
+  const list = cfg.boards.filter(b=>relFilter==='all'||b.id===relFilter);
+  if(!cfg.boards.length){ $('relWrap').innerHTML='<div class="panel empty">Todavía no agregaste módulos.<br><br><button class="btn" onclick="tab(\'cfg\')">Ir a Ajustes</button></div>'; paintRel(); return; }
+  $('relWrap').innerHTML = list.map(b=>`<div class="mod">${modHead(b, `<button class="mini g" onclick="boardAll('${b.id}',true)">ON</button><button class="mini r" onclick="boardAll('${b.id}',false)">OFF</button>`)}
+    <div class="grid ${b.nRel>=8?'compact':''}">${b.relays.map((r,i)=>(!admin && r.hidden) ? '' : `
+      <div class="panel">
+        <div class="hd"><div><div class="nm">${esc(r.name)}</div><div class="tag">R${i+1}${r.hidden?' · OCULTO AL OPERADOR':''}</div></div><button class="gear" onclick="editRelay('${b.id}',${i})" aria-label="Ajustes">⚙</button></div>
+        <div class="pbw"><button class="pb" id="pb_${b.id}_${i}" onclick="pressRelay('${b.id}',${i})" aria-label="Encender o apagar ${esc(r.name)}"><span class="face">${svgIcon(r.icon)}</span></button>
+          <div class="pbl" id="pl_${b.id}_${i}">—</div></div>
+        <div class="acts"><button class="sm" onclick="relayCmd('${b.id}',${i},'pulse')">⏱ ${b.nRel>=8?'':'Pulso '}${r.pulse}s</button><button class="sm" onclick="relayCmd('${b.id}',${i},'delay')">⏲ ${b.nRel>=8?'':'Ret. '}${r.delay}s</button></div>
+      </div>`).join('')}</div></div>`).join('');
+  paintRel();
+}
+function paintRel(){
+  let on=0, tot=0;
+  for(const b of cfg.boards){ const s=S(b);
+    for(let i=0;i<b.nRel;i++){ tot++; const v=s.relays[i]; if(v===1) on++;
+      const el=$(`pb_${b.id}_${i}`); if(!el) continue;
+      el.classList.toggle('on', v===1); el.classList.toggle('unk', v==null);
+      const k=b.id+'_'+i, p=PEND[k], f=FAILED[k];
+      el.classList.toggle('pend', !!p); el.classList.toggle('fail', !p && !!f);
+      const l=$(`pl_${b.id}_${i}`); l.className='pbl '+(p?'pend':f?'fail':v===1?'on':v==null?'unk':'');
+      l.textContent = p ? (p.attempt>1?`REINTENTO ${p.attempt}/${MAX_TRIES}`:'ENVIANDO…') : f ? 'SIN RESPUESTA' : v==null ? 'SIN DATO' : v ? 'ENCENDIDO' : 'APAGADO';
+      el.title = ago(s.rt[i]); } }
+  $('sOn').textContent = on+'/'+tot;
+}
+const relLabel = (bid, i) => { const b=byId(bid); return b && b.relays[i] ? (cfg.boards.length>1? b.name+' · ':'')+b.relays[i].name : '?'; };
+const ruleTxt = r => (!r||r.relay<0||r.action==='none') ? null : `${esc(relLabel(r.b, r.relay))} ${ACT[r.action]}${r.action==='pulse'||r.action==='delay'?' '+r.sec+'s':''}`;
+function renderIn(){
+  chips('inChips', inFilter, k=>{inFilter=k; renderIn();});
+  const list = cfg.boards.filter(b=>inFilter==='all'||b.id===inFilter);
+  if(!cfg.boards.length){ $('inWrap').innerHTML='<div class="panel empty">Todavía no agregaste módulos.</div>'; return; }
+  $('inWrap').innerHTML = list.map(b=>`<div class="mod">${modHead(b)}
+    ${b.nIn ? b.inputs.map((c,i)=>{ const r1=ruleTxt(c.onAct), r2=ruleTxt(c.onDeact);
+      return `<div class="panel" style="margin-bottom:10px"><div class="inp"><div class="lamp" id="il_${b.id}_${i}"></div>
+        <div><div class="nm">${esc(c.name)}</div><div class="tag">I${i+1} · ${esc(c.kind).toUpperCase()}${c.invert?' · INV':''}</div></div>
+        <div style="display:flex;gap:6px;align-items:center"><span class="st" id="is_${b.id}_${i}"></span><button class="gear" onclick="editInput('${b.id}',${i})" aria-label="Ajustes">⚙</button></div></div>
+        <div class="meta" id="im_${b.id}_${i}"></div>
+        ${c.kind==='Parada de emergencia'?'<div class="meta" style="color:#f87171">⛔ Al activarse dispara la PARADA DE EMERGENCIA general</div>':''}
+        ${(r1||r2)&&c.kind!=='Parada de emergencia'?`<div class="meta">🔁 ${r1?'Al activarse → '+r1:''}${r1&&r2?'<br>🔁 ':''}${r2?'Al volver a reposo → '+r2:''}</div>`:''}</div>`; }).join('')
+      : '<div class="panel empty">Este módulo no tiene entradas digitales.</div>'}</div>`).join('');
+  paintIn();
+}
+function paintIn(){
+  let act=0, tot=0;
+  for(const b of cfg.boards){ const s=S(b);
+    for(let i=0;i<b.nIn;i++){ tot++; const a=isActive(b,i); if(a) act++;
+      const l=$(`il_${b.id}_${i}`); if(!l) continue;
+      l.className='lamp '+(a?'a':''); const e=$(`is_${b.id}_${i}`); e.className='st '+(a?'a':''); e.textContent=a==null?'—':a?'ACTIVA':'REPOSO';
+      const st=STATS[b.id][i], lv=s.inputs[i];
+      $(`im_${b.id}_${i}`).innerHTML = `Nivel <b>${lv==null?'—':lv}</b> · Activaciones <b>${st.count}</b> · Último cambio <b>${st.last?new Date(st.last).toLocaleTimeString():'—'}</b>`; } }
+  $('sIn').textContent = act+'/'+tot;
+}
+function renderMods(){
+  $('modList').innerHTML = cfg.boards.length ? cfg.boards.map(b=>{ const s=S(b);
+    return `<div class="mrow"><span class="dot ${s.online===true?'ok':s.online===false?'err':''}"></span><div class="i"><b>${esc(b.name)}</b><div class="mut">SN ${esc(b.sn||'—')} · ${b.nRel} relés · ${b.nIn} entradas${s.info.ip?' · '+esc(s.info.ip):''}</div></div>
+      <button class="mini" onclick="editBoard('${b.id}')">⚙ Editar</button></div>`; }).join('') : '<p class="note">Todavía no hay módulos. Agregá uno con su número de serie o buscalos.</p>';
+}
+function renderAll(){ renderRel(); renderIn(); renderMods(); paintConn(); renderAuth(); renderClients(); }
+function renderClients(){
+  const el=$('clientsBox'); if(!el) return;
+  if(!cfg.auth){ el.innerHTML='<p class="note">Primero creá tu usuario de administrador. Después podés dar acceso a tus clientes.</p>'; return; }
+  const list = cfg.clients||[];
+  el.innerHTML = `<p class="note">Cada cliente entra desde su celular o computadora con <b>su usuario y contraseña</b> y solo ve los pulsadores de los módulos que le asignes. No puede editar nada.</p>`+
+    (list.length ? list.map(c=>`<div class="cli"><span>👤</span><div class="i"><b>${esc(c.name)}</b><div class="mut">Usuario: ${esc(c.user)} · ${(c.boards||[]).map(id=>byId(id)?esc(byId(id).name):'').filter(Boolean).join(', ')||'sin módulos'}</div></div>
+      <button class="mini" onclick="clientForm('${c.id}')">⚙ Editar</button></div>`).join('') : '<p class="mut">Todavía no hay clientes.</p>')+
+    `<button class="btn addm" onclick="clientForm()">＋ Nuevo usuario de cliente</button>`;
+}
+window.clientForm = id => { if(needAdmin()) return;
+  const c = id ? cfg.clients.find(x=>x.id===id) : {name:'', user:'', boards:cfg.boards.map(b=>b.id)};
+  openSheet(`<h2>${id?'Editar cliente':'Nuevo usuario de cliente'}</h2>
+    <label>Nombre (lo ve el cliente)</label><input id="c_n" value="${esc(c.name)}" placeholder="Ej. Estancia San José" oninput="clearErr(this)">
+    <label>Usuario</label><input id="c_u" autocapitalize="off" value="${esc(c.user)}" placeholder="Ej. sanjose" oninput="clearErr(this)">
+    <label>Contraseña ${id?'(dejala vacía para no cambiarla)':'(mínimo 4 caracteres)'}</label><input id="c_p" type="text" autocomplete="off" oninput="clearErr(this)">
+    <label>Módulos que puede manejar</label>
+    ${cfg.boards.map(b=>`<label class="mchk"><input type="checkbox" class="c_b" value="${b.id}" ${(c.boards||[]).includes(b.id)?'checked':''}> ${esc(b.name)} <span class="mut">(${b.nRel} relés)</span></label>`).join('')||'<p class="note">Primero agregá módulos.</p>'}
+    <p class="note">Los relés marcados como "no visibles para el operador" tampoco los ve el cliente.</p>
+    <div class="row">${id?`<button class="btn r" onclick="askDelClient('${id}')">Eliminar</button>`:''}<button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveClient('${id||''}')">Guardar</button></div>`); };
+window.saveClient = async id => {
+  const n=$('c_n').value.trim(), u=$('c_u').value.trim(), p=$('c_p').value, bs=[...document.querySelectorAll('.c_b:checked')].map(x=>x.value);
+  if(!n){ fieldErr('c_n','Escribí el nombre del cliente'); return; }
+  if(!u){ fieldErr('c_u','Escribí el usuario'); return; }
+  if(cfg.auth && normU(u)===normU(cfg.auth.user)){ fieldErr('c_u','Ese usuario es el del administrador'); return; }
+  if((cfg.clients||[]).some(x=>x.id!==id && normU(x.user)===normU(u))){ fieldErr('c_u','Ya existe un cliente con ese usuario'); return; }
+  let c = id ? cfg.clients.find(x=>x.id===id) : null;
+  const userChanged = c && normU(c.user)!==normU(u);
+  if((!c || userChanged) && p.length<4){ fieldErr('c_p', userChanged?'Al cambiar el usuario, poné una contraseña nueva':'Mínimo 4 caracteres'); return; }
+  if(p && p.length<4){ fieldErr('c_p','Mínimo 4 caracteres'); return; }
+  if(!bs.length){ toast('Marcá al menos un módulo'); return; }
+  if(!c){ c={id:uid(), created:Date.now(), kc:b64(crypto.getRandomValues(new Uint8Array(32)))}; cfg.clients=cfg.clients||[]; cfg.clients.push(c); }
+  if(userChanged && client && brokerOk){ client.publish(await clientTopic(c.user), '', {qos:1, retain:true}); }
+  c.name=n; c.user=u; c.boards=bs;
+  if(p){ c.w = await aesEnc(await deriveKey(u,p), unb64(c.kc)); }
+  save(); closeSheet(); renderClients();
+  const ok = await pushClient(c); addEv('sys', `Cliente ${n} (${u}) ${id?'actualizado':'creado'}`);
+  if(ok) openSheet(`<h2>✅ Cliente listo</h2><p class="note">Pasale estos datos a <b>${esc(n)}</b>:</p>
+    <div class="panel" style="margin:10px 0"><p class="note" style="margin:0">Usuario: <b>${esc(u)}</b>${p?`<br>Contraseña: <b>${esc(p)}</b>`:''}</p></div>
+    <p class="note">Entra desde la app MR SmartControl (o la dirección web en Safari/Chrome) → usuario y contraseña. Solo va a ver los pulsadores de: ${bs.map(id=>esc(byId(id).name)).join(', ')}.</p>
+    <div class="row"><button class="btn" onclick="closeSheet()">Listo</button></div>`);
+  else toast('Guardado. Se publica en cuanto haya conexión con el servidor');
+};
+window.askDelClient = id => { const c=cfg.clients.find(x=>x.id===id); openSheet(`<h2>¿Eliminar a ${esc(c.name)}?</h2><p class="note">El usuario <b>${esc(c.user)}</b> pierde el acceso: la próxima vez que abra la app se le cierra la sesión.</p>
+  <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn r" onclick="delClient('${id}')">Eliminar</button></div>`); };
+window.delClient = async id => { const c=cfg.clients.find(x=>x.id===id);
+  if(client && brokerOk) client.publish(await clientTopic(c.user), '', {qos:1, retain:true}); else { toast('Sin conexión: no se pudo dar de baja'); return; }
+  cfg.clients = cfg.clients.filter(x=>x.id!==id); save(); closeSheet(); renderClients(); addEv('sys','Cliente eliminado: '+c.user); toast('Cliente eliminado'); };
+// ---------- Pantalla de ingreso ----------
+function showWelcome(){
+  if($('welcome')) return;
+  const w=document.createElement('div'); w.id='welcome';
+  w.innerHTML = `<div class="wbox"><div class="wlogo"></div><h1>MR SmartControl</h1><div class="wsub">MR Electromecánica · Ingresá con tu usuario</div>
+    <div class="panel">${loginFields()}</div>
+    <a href="#" class="wlink" onclick="hideWelcome();tab('cfg');return false">Soy instalador: configurar una instalación nueva</a></div>`;
+  document.body.appendChild(w);
+  const cb=w.querySelector('.row .btn.s'); if(cb) cb.remove();
+}
+window.hideWelcome = () => { const w=$('welcome'); if(w) w.remove(); };
+
+// ---------- Navegación y hojas ----------
+let curTab='rel';
+window.tab = t => { if(!admin && t!=='rel'){ needAdmin(); return; } curTab=t;
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('act', s.id==='t-'+t));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('a', b.dataset.t===t));
+  if(t==='ev') renderEv(); if(t==='in') renderIn(); if(t==='rel') renderRel(); if(t==='cfg'){ fillCfg(); renderMods(); $('raw').textContent=rawBuf.join('\n'); }
+  window.scrollTo(0,0); };
+window.openSheet = html => { $('sheet').innerHTML=html; $('sbg').style.display='block'; requestAnimationFrame(()=>$('sheet').classList.add('o')); };
+window.closeSheet = () => { $('sheet').classList.remove('o'); $('sbg').style.display='none'; clearTimeout(window.__shT); window.__shT=setTimeout(()=>{ if(!$('sheet').classList.contains('o')) $('sheet').innerHTML=''; }, 300); };
+window.editRelay = (bid, i) => { if(needAdmin()) return; const b=byId(bid), r=b.relays[i];
+  openSheet(`<h2>${esc(b.name)} · Relé ${i+1}</h2><label>Nombre</label><input id="e_name" value="${esc(r.name)}" maxlength="24">
+    <div class="two"><div><label>Pulso (s, 0.1–25.5)</label><input id="e_pulse" type="number" step="0.1" min="0.1" max="25.5" value="${r.pulse}"></div>
+    <div><label>Retardo (s)</label><input id="e_delay" type="number" step="1" min="1" value="${r.delay}"></div></div>
+    <label>Símbolo del pulsador</label>
+    <div class="ipick" id="e_icon" data-v="${r.icon}">${ICON_KEYS.map(k=>`<button type="button" class="${k===r.icon?'a':''}" data-k="${k}" onclick="pickIcon(this)">${svgIcon(k,'')}${ICONS[k].n}</button>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="e_vis" ${r.hidden?'':'checked'}> Visible para el operador</label>
+    <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveRelay('${bid}',${i})">Guardar</button></div>`); };
+window.pickIcon = el => { const g=$('e_icon'); g.dataset.v=el.dataset.k; g.querySelectorAll('button').forEach(b=>b.classList.toggle('a', b===el)); };
+window.saveRelay = (bid, i) => { const r=byId(bid).relays[i];
+  r.name=$('e_name').value.trim()||'Relé '+(i+1);
+  r.pulse=Math.min(25.5,Math.max(0.1,Math.round((+$('e_pulse').value||1)*10)/10));
+  r.delay=Math.min(65535,Math.max(1,Math.round(+$('e_delay').value||10)));
+  r.hidden=!$('e_vis').checked; r.icon=$('e_icon').dataset.v||'power';
+  save(); closeSheet(); renderRel(); renderIn(); toast('Guardado'); };
+const relOptions = r => `<option value="">Ninguno</option>`+cfg.boards.map(b=>`<optgroup label="${esc(b.name)}">`+b.relays.map((x,k)=>{ const v=b.id+':'+k;
+  return `<option value="${v}" ${r.b===b.id&&r.relay===k?'selected':''}>R${k+1} · ${esc(x.name)}</option>`; }).join('')+'</optgroup>').join('');
+const ruleFields = (p, r) => `<label>Relé (de cualquier módulo)</label><select id="${p}_r">${relOptions(r)}</select>
+  <div class="two"><div><label>Acción</label><select id="${p}_a">${['on','off','pulse','delay'].map(a=>`<option value="${a}" ${r.action===a?'selected':''}>${ACT[a]}</option>`).join('')}</select></div>
+  <div><label>Tiempo pulso / retardo (s)</label><input id="${p}_s" type="number" step="0.1" min="0.1" value="${r.sec||1}"></div></div>`;
+window.editInput = (bid, i) => { if(needAdmin()) return; const b=byId(bid), c=b.inputs[i];
+  openSheet(`<h2>${esc(b.name)} · Entrada I${i+1}</h2><div class="mut">Borne I${i+1} — GND</div>
+    <label>Nombre</label><input id="e_name" value="${esc(c.name)}" maxlength="24">
+    <label>Tipo de dispositivo</label><select id="e_kind">${KINDS.map(k=>`<option ${k===c.kind?'selected':''}>${k}</option>`).join('')}</select>
+    <label>Lógica</label><select id="e_inv"><option value="0" ${!c.invert?'selected':''}>Activa con nivel 1 (alto)</option><option value="1" ${c.invert?'selected':''}>Activa con nivel 0 (invertida)</option></select>
+    <h3>REGLA AL ACTIVARSE</h3>${ruleFields('ra', c.onAct)}
+    <h3>REGLA AL VOLVER A REPOSO</h3>${ruleFields('rd', c.onDeact)}
+    <p class="note">Si elegís el tipo <b>Parada de emergencia</b>, al activarse dispara la parada general y no se usan las reglas. Nivel actual: <b>${S(b).inputs[i]==null?'sin dato':S(b).inputs[i]}</b>.</p>
+    <div class="row"><button class="btn s" onclick="resetStats('${bid}',${i})">Reiniciar contador</button></div>
+    <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveInput('${bid}',${i})">Guardar</button></div>`); };
+const readRule = p => { const v=$(p+'_r').value; if(!v) return {b:'', relay:-1, action:'none', sec:1};
+  const [b,k]=v.split(':'); return {b, relay:+k, action:$(p+'_a').value, sec:Math.max(0.1, Math.round((+$(p+'_s').value||1)*10)/10)}; };
+window.saveInput = (bid, i) => { const c=byId(bid).inputs[i];
+  c.name=$('e_name').value.trim()||'Entrada '+(i+1); c.kind=$('e_kind').value; c.invert=$('e_inv').value==='1';
+  c.onAct=readRule('ra'); c.onDeact=readRule('rd'); save(); closeSheet(); renderIn(); toast('Guardado'); };
+window.resetStats = (bid, i) => { STATS[bid][i]={count:0,last:null}; saveState(); paintIn(); toast('Contador reiniciado'); };
+window.editBoard = id => { if(needAdmin()) return; const b = id ? byId(id) : {name:'Módulo '+(cfg.boards.length+1), sn:'', pass:'0', nRel:4, nIn:4};
+  openSheet(`<h2>${id?'Editar módulo':'Agregar módulo'}</h2>
+    <label>Nombre (ej. Tablero bombas)</label><input id="m_name" value="${esc(b.name)}" maxlength="24">
+    <div class="two"><div><label>N.º de serie (SN)</label><input id="m_sn" inputmode="numeric" value="${esc(b.sn)}" placeholder="33630"></div>
+    <div><label>Clave de control</label><input id="m_pass" inputmode="numeric" value="${esc(b.pass)}"></div></div>
+    <div class="two"><div><label>Relés de salida</label><select id="m_rel">${RCOUNTS.map(n=>`<option ${n===b.nRel?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div><label>Entradas digitales</label><select id="m_in">${ICOUNTS.map(n=>`<option ${n===b.nIn?'selected':''}>${n}</option>`).join('')}</select></div></div>
+    <p class="note">El SN está en la etiqueta del módulo o en su panel web. Modelos: DT-R002 (2), DT-R004 (4), DT-R008 (8), DT-R016 (16), DT-R032 (32).</p>
+    <div class="row">${id?`<button class="btn r" onclick="askDelBoard('${id}')">Eliminar</button>`:''}<button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveBoard('${id||''}')">Guardar</button></div>`); };
+window.saveBoard = id => {
+  const sn = $('m_sn').value.trim().replace(/^relay/i,''); if(!sn){ toast('Falta el número de serie'); return; }
+  if(cfg.boards.some(x=>x.sn===sn && x.id!==id)){ toast('Ya hay un módulo con ese SN'); return; }
+  let b = id ? byId(id) : null;
+  if(!b){ b = mkBoard(sn, '', 4, 4); cfg.boards.push(b); }
+  if(b.sn!==sn){ delete ST[b.id]; }
+  b.name=$('m_name').value.trim()||'Módulo'; b.sn=sn; b.pass=$('m_pass').value.trim()||'0'; b.nRel=+$('m_rel').value; b.nIn=+$('m_in').value;
+  fitBoard(b); save(); saveState(); closeSheet(); if(brokerOk) subscribeAll(); renderAll(); toast('Módulo guardado'); };
+window.askDelBoard = id => { const b=byId(id); openSheet(`<h2>¿Eliminar ${esc(b.name)}?</h2><p class="note">Se borran sus nombres, reglas y contadores en este dispositivo. El módulo físico no cambia.</p>
+  <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn r" onclick="delBoard('${id}')">Eliminar</button></div>`); };
+window.delBoard = id => { const b=byId(id); try{ client && client.unsubscribe(pfx(b)+'/out/#'); }catch(e){}
+  cfg.boards = cfg.boards.filter(x=>x.id!==id); delete ST[id]; delete STATS[id]; save(); saveState(); closeSheet(); relFilter='all'; inFilter='all'; renderAll(); toast('Módulo eliminado'); };
+
+// ---------- Exportar / importar ----------
+window.exportCfg = async () => { if(needAdmin()) return;
+  const code = 'MRCFG1:'+btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+  let ok=false; try{ await navigator.clipboard.writeText(code); ok=true; }catch(e){}
+  const box=$('expBox'); box.textContent=code; box.classList.remove('hide');
+  toast(ok?'Código copiado: pegalo en el otro dispositivo':'Copiá el código que aparece abajo');
+};
+window.importCfg = () => { if(needAdmin()) return;
+  const v=$('c_imp').value.trim();
+  try{ if(!v.startsWith('MRCFG1:')) throw 0; const c=JSON.parse(decodeURIComponent(escape(atob(v.slice(7)))));
+    if(!c.boards) throw 0; cfg=Object.assign({url:'wss://mqtt.flespi.io',user:'',passw:'',name:''}, c); cfg.boards.forEach(fitBoard);
+    save(); $('c_imp').value=''; fillCfg(); connect(); renderAll(); if(cfg.auth){ admin=false; applyMode(); toast('Configuración importada · modo operador'); } else toast('Configuración importada');
+  }catch(e){ toast('Código inválido'); }
+};
+
+// ---------- Ajustes ----------
+function fillCfg(){ $('c_url').value=cfg.url; $('c_user').value=cfg.user; $('c_passw').value=cfg.passw; $('c_name').value=cfg.name; paintConn(); }
+window.saveConn = () => { if(needAdmin()) return; cfg.url=$('c_url').value.trim()||'wss://mqtt.flespi.io'; cfg.user=$('c_user').value.trim(); cfg.passw=$('c_passw').value; cfg.name=$('c_name').value.trim();
+  save(); connect(); renderAll(); toast('Guardado'); };
+window.toast = t => { const el=$('toast'); el.textContent=t; el.classList.add('s'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('s'), 2200); };
+
+// ---------- Inicio ----------
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ if(client && !client.connected) client.reconnect(); paintRel(); paintIn(); paintConn(); } });
+setInterval(()=>{ if(!document.hidden) paintConn(); }, 5000);
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderAll(); paintEstop(); connect(); applyMode();
+if(!cfg.user && !cfg.auth && !cfg.client) showWelcome();
+if(cfg.client){ const go=()=>refreshClient(); if(client) client.once('connect', go); }
+if(admin && (!cfg.user || !cfg.boards.length)) tab('cfg');
+}
+</script>
+</body>
+</html>
