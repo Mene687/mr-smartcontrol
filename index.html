@@ -355,7 +355,7 @@ body:not(.op) .admbar{display:flex}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">MR ELECTROMECÁNICA E.A.S · MR SMARTCONTROL v5.0</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">MR ELECTROMECÁNICA E.A.S · MR SMARTCONTROL v5.1</p>
 </section>
 </main>
 
@@ -755,7 +755,10 @@ function onMsg(topic, payload){
     s.relays[i]=toBit(jStatus(msg)); s.rt[i]=Date.now(); setOnline(b,true); onRelayMsg(b, i, s.relays[i]); paintRel();
   } else if((m = k.match(/^i(\d+)$/)) || (m = k.match(/^input(\d+)$/))){
     const i=+m[1]-1; if(i<0||i>=b.nIn) return;
-    onInput(b, i, toBit(jStatus(msg))); setOnline(b,true);
+    // iN trae ON/OFF (ON = activa). inputN trae el nivel eléctrico: LOW = contacto cerrado = activa, HIGH = abierta.
+    let st = String(jStatus(msg)).trim().toUpperCase();
+    const lv = (st==='LOW') ? 1 : (st==='HIGH') ? 0 : toBit(st);
+    onInput(b, i, lv); setOnline(b,true);
   } else if(k==='lwt_availability'){ setOnline(b, msg.trim().toLowerCase()==='online');
   } else if(k==='relay_cnt' || k==='input_cnt'){
     const n = parseInt(msg,10); const key = k==='relay_cnt' ? 'nRel' : 'nIn';
@@ -847,7 +850,7 @@ window.relayCmd = (bid, i, action) => { if(!admin && action!=='on' && action!=='
   try{ navigator.vibrate && navigator.vibrate(20); }catch(e){}
   addEv('relay', `${b.name} · ${r.name} (R${i+1}) → ${ACT[action]}${action==='pulse'?' '+r.pulse+'s':action==='delay'?' '+r.delay+'s':''}`);
 };
-window.pressRelay = (bid, i) => { try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} if(!admin && byId(bid).relays[i].hidden) return; const b=byId(bid); relayCmd(bid, i, S(b).relays[i]===1 ? 'off' : 'on'); };
+window.pressRelay = (bid, i) => { try{ if('Notification' in window && Notification.permission==='default' && !ls.get('notifAsked', false)){ ls.set('notifAsked', true); Notification.requestPermission(); } }catch(e){} if(!admin && byId(bid).relays[i].hidden) return; const b=byId(bid); relayCmd(bid, i, S(b).relays[i]===1 ? 'off' : 'on'); };
 window.boardAll = (bid, on) => { if(needAdmin()) return; const b=byId(bid); for(let i=0;i<b.nRel;i++) if(!track(b, i, on?'on':'off', 0, 'Todos')) return; addEv('relay', `${b.name}: todos → ${on?'ENCENDER':'APAGAR'}`); };
 window.allSet = on => { if(needAdmin()) return; for(const b of cfg.boards) for(let i=0;i<b.nRel;i++) if(!track(b, i, on?'on':'off', 0, 'Todos')) return; addEv('relay', 'Todos los módulos → '+(on?'ENCENDER':'APAGAR')); };
 function runRule(rule, src){
