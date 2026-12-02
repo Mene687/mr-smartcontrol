@@ -358,6 +358,17 @@ h3{color:var(--azul)}
 .colp input{width:40px;height:30px;padding:0;border:none;background:none;flex:none}
 .gst.blk{animation:blk .6s 2}
 @keyframes blk{50%{outline:3px solid var(--red);outline-offset:2px}}
+
+/* tarjetas de portón/cortina/motor del mismo alto y con los botones alineados */
+.gates{align-items:stretch}
+.gate{display:flex;flex-direction:column}
+.gate .hd{min-height:58px}
+.gate .tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gate .hd>div{min-width:0}
+.gview{height:118px;display:flex;align-items:center;justify-content:center}
+.gsvg{width:100%;height:100%;max-height:none!important}
+.gst{min-height:48px;display:flex;align-items:center;justify-content:center}
+.grow{margin-top:auto;padding-top:10px}
 </style>
 </head>
 <body>
@@ -473,7 +484,7 @@ h3{color:var(--azul)}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.3 — desarrollado por MR ELECTROMECANICA E.A.S</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.4 — desarrollado por MR ELECTROMECANICA E.A.S</p>
 </section>
 </main>
 
