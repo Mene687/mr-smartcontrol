@@ -333,6 +333,24 @@ h3{color:var(--azul)}
 @keyframes gopen{from{transform:translateX(0)}to{transform:translateX(78%)}}
 @keyframes gclose{from{transform:translateX(78%)}to{transform:translateX(0)}}
 .gate .row{margin-top:10px}
+
+.grow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:10px}
+.btn.pz{background:var(--amb);color:#1C1E21;box-shadow:0 2px 0 #8a5b00;padding:13px 14px}
+/* cortina: las tablillas suben (arriba = abierta) */
+.t-cortina .gsvg .leaf{transition:transform 1.2s ease}
+.t-cortina.g-open .gsvg .leaf{transform:translateY(-82%)}
+.t-cortina.g-mid .gsvg .leaf{transform:translateY(-40%)}
+.t-cortina.g-moving.d-open .gsvg .leaf{animation:cup 3s ease-in-out infinite}
+.t-cortina.g-moving.d-close .gsvg .leaf{animation:cdown 3s ease-in-out infinite}
+@keyframes cup{from{transform:translateY(0)}to{transform:translateY(-82%)}}
+@keyframes cdown{from{transform:translateY(-82%)}to{transform:translateY(0)}}
+.t-cortina.g-open .gsvg .leaf,.t-cortina.g-mid .gsvg .leaf,.t-cortina .gsvg .leaf{transform-box:view-box}
+/* motor: las flechas giran según el sentido */
+.t-motor .gsvg .leaf{transform:none!important}
+.t-motor .gsvg .rot{transform-box:view-box;transform-origin:110px 35px}
+.t-motor.g-moving.d-open .gsvg .rot{animation:spin 1.6s linear infinite}
+.t-motor.g-moving.d-close .gsvg .rot{animation:spin 1.6s linear infinite reverse}
+.t-motor .gsvg{max-height:90px}
 </style>
 </head>
 <body>
@@ -448,7 +466,7 @@ h3{color:var(--azul)}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v5.8 — desarrollado por MR ELECTROMECANICA E.A.S</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v5.9 — desarrollado por MR ELECTROMECANICA E.A.S</p>
 </section>
 </main>
 
@@ -528,7 +546,7 @@ function fitBoard(b){
   b.inputs = b.inputs.map((x,i)=>{ const o=Object.assign(mkInput(i,b.id), x);
     o.onAct=Object.assign(mkRule(b.id), x.onAct||{}); o.onDeact=Object.assign(mkRule(b.id), x.onDeact||{});
     if(!o.onAct.b) o.onAct.b=b.id; if(!o.onDeact.b) o.onDeact.b=b.id; return o; });
-  b.gates = (b.gates||[]).filter(g=>g && g.open<b.nRel && g.close<b.nRel && g.open!==g.close).map(g=>{ if(g.inOpen>=b.nIn) g.inOpen=-1; if(g.inClosed>=b.nIn) g.inClosed=-1; return g; });
+  b.gates = (b.gates||[]).filter(g=>g && g.open<b.nRel && g.close<b.nRel && g.open!==g.close).map(g=>{ if(g.inOpen>=b.nIn) g.inOpen=-1; if(g.inClosed>=b.nIn) g.inClosed=-1; if(g.stop==null||g.stop>=b.nRel) g.stop=-1; if(!g.type) g.type='porton'; return g; });
   return b;
 }
 const mkBoard = (sn, name, nRel=4, nIn=4) => fitBoard({id:uid(), sn:String(sn||''), name, pass:'0', nRel, nIn, relays:[], inputs:[]});
@@ -848,6 +866,7 @@ function onMsg(topic, payload){
     const i=+m[1]-1; if(i<0||i>=b.nRel) return;
     const prevR=s.relays[i]; s.relays[i]=toBit(jStatus(msg)); s.rt[i]=Date.now(); setOnline(b,true); onRelayMsg(b, i, s.relays[i]);
     if(s.relays[i]===1 && prevR!==1) gateMoved(b, i);
+    if(s.relays[i]===0 && prevR===1) gateRelOff(b, i);
     paintRel(); paintGates();
   } else if((m = k.match(/^i(\d+)$/)) || (m = k.match(/^input(\d+)$/))){
     const i=+m[1]-1; if(i<0||i>=b.nIn) return;
@@ -958,89 +977,132 @@ function runRule(rule, src){
 
 // ---------- Parada de emergencia ----------
 
-// ---------- Portones: dos canales (abrir / cerrar) con enclavamiento y estado ----------
+// ---------- Portones, cortinas y motores de dos sentidos: abrir / pausa / cerrar ----------
+const GTYPES = {
+  porton: {n:'Portón',  a:'Abrir',  c:'Cerrar',    sa:'Abierto',     sc:'Cerrado',       ma:'Abriendo…',  mc:'Cerrando…',      mid:'Entreabierto'},
+  cortina:{n:'Cortina', a:'Subir',  c:'Bajar',     sa:'Arriba',      sc:'Abajo',         ma:'Subiendo…',  mc:'Bajando…',       mid:'A media altura'},
+  motor:  {n:'Motor',   a:'Avance', c:'Retroceso', sa:'Fin de avance',sc:'Fin de retroceso',ma:'Avanzando…',mc:'Retrocediendo…', mid:'Detenido'}};
+const GT = g => GTYPES[g.type]||GTYPES.porton;
 const mkGate = b => { const used=gateRel(b); const free=[...Array(b.nRel).keys()].filter(i=>!used.has(i));
-  return {id:uid(), name:'Portón', open:free[0]??0, close:free[1]??1, mode:'pulse', pulse:1, travel:20, inOpen:-1, inClosed:-1}; };
-const gateRel = b => new Set((b.gates||[]).flatMap(g=>[g.open,g.close]));
-let GM = ls.get('gm', {});   // último movimiento de cada portón: {dir, t}
+  return {id:uid(), type:'porton', name:'Portón', open:free[0]??0, close:free[1]??1, stop:-1, mode:'pulse', pulse:1, travel:20, inOpen:-1, inClosed:-1}; };
+const gateRel = b => new Set((b.gates||[]).flatMap(g=>[g.open,g.close].concat(g.stop>=0?[g.stop]:[])));
+let GM = ls.get('gm', {});   // último movimiento de cada equipo: {dir:'open'|'close'|'stop', t}
+const setGM = (g, dir) => { GM[g.id]={dir, t:Date.now()}; ls.set('gm', GM); };
 function gateMoved(b, i){
-  for(const g of b.gates||[]){ const dir = i===g.open?'open':i===g.close?'close':null; if(!dir) continue;
-    GM[g.id]={dir, t:Date.now()}; ls.set('gm', GM); addEv('relay', `${b.name} · ${g.name}: ${dir==='open'?'abriendo':'cerrando'}`); }
+  for(const g of b.gates||[]){ const T=GT(g);
+    const dir = i===g.open?'open':i===g.close?'close':i===g.stop?'stop':null; if(!dir) continue;
+    setGM(g, dir); addEv('relay', `${b.name} · ${g.name}: ${dir==='open'?T.ma:dir==='close'?T.mc:'pausa'}`); }
+}
+// motor directo: si el relé del sentido en marcha se corta antes de tiempo, quedó detenido (pausa desde otro equipo)
+function gateRelOff(b, i){
+  for(const g of b.gates||[]){ if(g.mode!=='hold') continue; const m=GM[g.id]; if(!m) continue;
+    const dir = i===g.open?'open':i===g.close?'close':null;
+    if(dir && m.dir===dir && Date.now()-m.t < g.travel*1000-1500) setGM(g,'stop'); }
 }
 function gateState(b, g){
-  const aO = g.inOpen>=0 ? isActive(b,g.inOpen) : null, aC = g.inClosed>=0 ? isActive(b,g.inClosed) : null;
-  const m = GM[g.id], moving = m && (Date.now()-m.t) < g.travel*1000;
-  if(aO===true) return {k:'open', t:'Abierto'};
-  if(aC===true) return {k:'closed', t:'Cerrado'};
-  if(moving) return {k:'moving', t:m.dir==='open'?'Abriendo…':'Cerrando…', dir:m.dir};
+  const T=GT(g), aO = g.inOpen>=0 ? isActive(b,g.inOpen) : null, aC = g.inClosed>=0 ? isActive(b,g.inClosed) : null;
+  const m = GM[g.id], moving = m && m.dir!=='stop' && (Date.now()-m.t) < g.travel*1000;
+  if(aO===true) return {k:'open', t:T.sa};
+  if(aC===true) return {k:'closed', t:T.sc};
+  if(moving) return {k:'moving', t:m.dir==='open'?T.ma:T.mc, dir:m.dir};
+  if(m && m.dir==='stop') return {k:'mid', t:'En pausa'};
   if(g.inOpen>=0 || g.inClosed>=0){
-    if(aO===false && aC===false) return {k:'mid', t:'Entreabierto'};
-    if(g.inOpen<0 && aC===false) return {k:'open', t:'Abierto'};
-    if(g.inClosed<0 && aO===false) return {k:'closed', t:'Cerrado'};
+    if(aO===false && aC===false) return {k:'mid', t:T.mid};
+    if(g.inOpen<0 && aC===false) return {k:'open', t:T.sa};
+    if(g.inClosed<0 && aO===false) return {k:'closed', t:T.sc};
     return {k:'unk', t:'Sin dato'};
   }
-  if(m) return {k:m.dir==='open'?'open':'closed', t:(m.dir==='open'?'Abierto':'Cerrado')+' (estimado)'};
+  if(m) return {k:m.dir==='open'?'open':'closed', t:(m.dir==='open'?T.sa:T.sc)+' (estimado)'};
   return {k:'unk', t:'Sin dato'};
 }
-window.gateCmd = (bid, gid, dir) => { const b=byId(bid), g=(b.gates||[]).find(x=>x.id===gid); if(!g) return;
+window.gateCmd = (bid, gid, dir) => { const b=byId(bid), g=(b.gates||[]).find(x=>x.id===gid); if(!g) return; const T=GT(g);
+  try{ navigator.vibrate && navigator.vibrate(20); }catch(e){}
+  if(dir==='stop'){
+    if(g.mode==='hold'){                         // motor directo: la pausa corta los dos sentidos
+      track(b, g.open, 'off', 0, g.name+': pausa'); track(b, g.close, 'off', 0, g.name+': pausa');
+    } else if(g.stop>=0){                        // central con entrada de parada
+      if(!track(b, g.stop, 'pulse', g.pulse)) return;
+    } else {                                     // central paso a paso: un pulso en el sentido en marcha la detiene
+      const m=GM[g.id], st=gateState(b,g);
+      if(!(m && st.k==='moving')){ toast('No está en movimiento'); return; }
+      if(!track(b, m.dir==='open'?g.open:g.close, 'pulse', g.pulse)) return;
+    }
+    setGM(g,'stop'); addEv('relay', `${b.name} · ${g.name} → PAUSA`); paintGates(); return;
+  }
   const rel = dir==='open'?g.open:g.close, other = dir==='open'?g.close:g.open;
   if(PEND[pkey(b,rel)]) return;
-  // enclavamiento: nunca los dos canales activados al mismo tiempo
+  // enclavamiento: nunca los dos sentidos activados al mismo tiempo
   if(S(b).relays[other]===1) track(b, other, 'off', 0, g.name+': enclavamiento');
   const act = g.mode==='hold' ? 'delay' : 'pulse', sec = g.mode==='hold' ? g.travel : g.pulse;
   if(!track(b, rel, act, sec)) return;
-  try{ navigator.vibrate && navigator.vibrate(20); }catch(e){}
-  addEv('relay', `${b.name} · ${g.name} → ${dir==='open'?'ABRIR':'CERRAR'} (R${rel+1})`);
+  addEv('relay', `${b.name} · ${g.name} → ${(dir==='open'?T.a:T.c).toUpperCase()} (R${rel+1})`);
 };
-const gateSvg = `<svg class="gsvg" viewBox="0 0 220 70" aria-hidden="true"><rect x="2" y="8" width="12" height="60" fill="#5B6067"/><rect x="206" y="8" width="12" height="60" fill="#5B6067"/><rect x="0" y="66" width="220" height="4" fill="#9FA29B"/>
-  <g class="leaf"><rect x="16" y="14" width="188" height="48" fill="none" stroke="currentColor" stroke-width="5"/>${[1,2,3,4,5,6,7].map(k=>`<line x1="${16+k*23.5}" y1="14" x2="${16+k*23.5}" y2="62" stroke="currentColor" stroke-width="4"/>`).join('')}</g></svg>`;
+const GSVG = {
+  porton:`<svg class="gsvg" viewBox="0 0 220 70" aria-hidden="true"><rect x="2" y="8" width="12" height="60" fill="#5B6067"/><rect x="206" y="8" width="12" height="60" fill="#5B6067"/><rect x="0" y="66" width="220" height="4" fill="#9FA29B"/>
+    <g class="leaf"><rect x="16" y="14" width="188" height="48" fill="none" stroke="currentColor" stroke-width="5"/>${[1,2,3,4,5,6,7].map(k=>`<line x1="${16+k*23.5}" y1="14" x2="${16+k*23.5}" y2="62" stroke="currentColor" stroke-width="4"/>`).join('')}</g></svg>`,
+  cortina:`<svg class="gsvg" viewBox="0 0 220 70" aria-hidden="true"><defs><clipPath id="cv"><rect x="40" y="12" width="140" height="56"/></clipPath></defs>
+    <rect x="34" y="2" width="152" height="12" rx="3" fill="#5B6067"/><rect x="34" y="12" width="6" height="58" fill="#5B6067"/><rect x="180" y="12" width="6" height="58" fill="#5B6067"/>
+    <g clip-path="url(#cv)"><g class="leaf">${[0,1,2,3,4,5,6].map(k=>`<rect x="40" y="${12+k*8}" width="140" height="6.5" fill="currentColor"/>`).join('')}</g></g></svg>`,
+  motor:`<svg class="gsvg" viewBox="0 0 220 70" aria-hidden="true"><circle cx="110" cy="35" r="26" fill="none" stroke="currentColor" stroke-width="5"/>
+    <text x="110" y="38" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="22" fill="currentColor">M</text><text x="104" y="54" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="12" fill="currentColor">3</text><path d="M110 50 q3 -5 6 0 t6 0" fill="none" stroke="currentColor" stroke-width="2"/>
+    <g class="rot"><path d="M64 35 a46 46 0 0 1 46 -32" fill="none" stroke="currentColor" stroke-width="5"/><path d="M104 -1 l10 4 -8 7" fill="currentColor"/>
+    <path d="M156 35 a46 46 0 0 1 -46 32" fill="none" stroke="currentColor" stroke-width="5"/><path d="M116 71 l-10 -4 8 -7" fill="currentColor"/></g></svg>`};
 function gateCards(b){
   const gs=b.gates||[]; if(!gs.length) return '';
   const inName = i => i>=0 ? `I${i+1}` : '—';
-  return `<div class="gates">${gs.map(g=>`<div class="panel gate" id="gt_${g.id}">
-    <div class="hd"><div><div class="nm">${esc(g.name)}</div><div class="tag">Abrir R${g.open+1} · Cerrar R${g.close+1}${g.inOpen>=0||g.inClosed>=0?` · finales ${inName(g.inOpen)}/${inName(g.inClosed)}`:' · sin finales de carrera'}</div></div>
-      <button class="gear" onclick="editGate('${b.id}','${g.id}')" aria-label="Ajustes del portón">⚙</button></div>
-    <div class="gview">${gateSvg}</div>
+  return `<div class="gates">${gs.map(g=>{ const T=GT(g); return `<div class="panel gate t-${g.type||'porton'}" id="gt_${g.id}">
+    <div class="hd"><div><div class="nm">${esc(g.name)}</div><div class="tag">${T.n} · ${T.a} R${g.open+1} · ${T.c} R${g.close+1}${g.stop>=0?` · Pausa R${g.stop+1}`:''}${g.inOpen>=0||g.inClosed>=0?` · finales ${inName(g.inOpen)}/${inName(g.inClosed)}`:''}</div></div>
+      <button class="gear" onclick="editGate('${b.id}','${g.id}')" aria-label="Ajustes">⚙</button></div>
+    <div class="gview">${GSVG[g.type]||GSVG.porton}</div>
     <div class="gst" id="gs_${g.id}">—</div>
-    <div class="row"><button class="btn g" onclick="gateCmd('${b.id}','${g.id}','open')">Abrir</button><button class="btn" onclick="gateCmd('${b.id}','${g.id}','close')">Cerrar</button></div>
-  </div>`).join('')}</div>`;
+    <div class="grow"><button class="btn g" onclick="gateCmd('${b.id}','${g.id}','open')">▲ ${T.a}</button><button class="btn pz" onclick="gateCmd('${b.id}','${g.id}','stop')">❚❚ Pausa</button><button class="btn" onclick="gateCmd('${b.id}','${g.id}','close')">▼ ${T.c}</button></div>
+  </div>`; }).join('')}</div>`;
 }
 function paintGates(){
   for(const b of cfg.boards) for(const g of b.gates||[]){ const el=$('gt_'+g.id); if(!el) continue;
-    const st=gateState(b,g), pend = PEND[pkey(b,g.open)]||PEND[pkey(b,g.close)], fail = FAILED[pkey(b,g.open)]||FAILED[pkey(b,g.close)];
-    el.className='panel gate g-'+st.k+(st.dir?' d-'+st.dir:'');
-    $('gs_'+g.id).textContent = pend ? 'Enviando orden…' : (fail && !pend && st.k==='unk') ? 'Sin respuesta del módulo' : st.t; }
+    const st=gateState(b,g), rels=[g.open,g.close].concat(g.stop>=0?[g.stop]:[]);
+    const pend = rels.some(i=>PEND[pkey(b,i)]), fail = rels.some(i=>FAILED[pkey(b,i)]);
+    el.className='panel gate t-'+(g.type||'porton')+' g-'+st.k+(st.dir?' d-'+st.dir:'');
+    $('gs_'+g.id).textContent = pend ? 'Enviando orden…' : (fail && st.k==='unk') ? 'Sin respuesta del módulo' : st.t; }
 }
-setInterval(()=>{ if(Object.values(GM).some(m=>Date.now()-m.t<120000)) paintGates(); }, 1000);
+setInterval(()=>{ if(Object.values(GM).some(m=>Date.now()-m.t<600000)) paintGates(); }, 1000);
+window.gateType = v => { const T=GTYPES[v]; $('g_la').textContent='Relé para '+T.a.toUpperCase(); $('g_lc').textContent='Relé para '+T.c.toUpperCase();
+  $('g_lio').textContent=T.sa; $('g_lic').textContent=T.sc; const n=$('g_name'); if(Object.values(GTYPES).some(x=>x.n===n.value)) n.value=T.n; };
 window.editGate = (bid, gid) => { if(needAdmin()) return; const b=byId(bid);
   if(b.nRel<2){ toast('Este módulo necesita al menos 2 relés'); return; }
-  const g = gid ? b.gates.find(x=>x.id===gid) : mkGate(b);
-  const rOpt = v => b.relays.map((r,i)=>`<option value="${i}" ${i===v?'selected':''}>R${i+1} · ${esc(r.name)}</option>`).join('');
+  const g = gid ? Object.assign({}, b.gates.find(x=>x.id===gid)) : mkGate(b); const T=GT(g);
+  const rOpt = (v, none) => (none?`<option value="-1">No tiene</option>`:'')+b.relays.map((r,i)=>`<option value="${i}" ${i===v?'selected':''}>R${i+1} · ${esc(r.name)}</option>`).join('');
   const iOpt = v => `<option value="-1">No tiene</option>`+b.inputs.map((x,i)=>`<option value="${i}" ${i===v?'selected':''}>I${i+1} · ${esc(x.name)}</option>`).join('');
-  openSheet(`<h2>${gid?'Portón':'Nuevo portón'}</h2><p class="note">Usa dos relés del módulo <b>${esc(b.name)}</b>: uno da la orden de abrir y otro la de cerrar. Nunca se activan los dos a la vez.</p>
+  openSheet(`<h2>${gid?esc(g.name):'Portón, cortina o motor'}</h2>
+    <label>Qué vas a manejar</label><select id="g_type" onchange="gateType(this.value)">${Object.entries(GTYPES).map(([k,x])=>`<option value="${k}" ${k===(g.type||'porton')?'selected':''}>${x.n}${k==='motor'?' de dos sentidos':''}</option>`).join('')}</select>
     <label>Nombre</label><input id="g_name" value="${esc(g.name)}" maxlength="24">
-    <div class="two"><div><label>Relé para ABRIR</label><select id="g_open">${rOpt(g.open)}</select></div><div><label>Relé para CERRAR</label><select id="g_close">${rOpt(g.close)}</select></div></div>
-    <label>Cómo se conecta</label><select id="g_mode"><option value="pulse" ${g.mode!=='hold'?'selected':''}>A la central del portón (pulso corto)</option><option value="hold" ${g.mode==='hold'?'selected':''}>Directo al motor o contactor (queda activado durante el recorrido)</option></select>
+    <div class="two"><div><label id="g_la">Relé para ${T.a.toUpperCase()}</label><select id="g_open">${rOpt(g.open)}</select></div><div><label id="g_lc">Relé para ${T.c.toUpperCase()}</label><select id="g_close">${rOpt(g.close)}</select></div></div>
+    <label>Cómo se conecta</label><select id="g_mode"><option value="pulse" ${g.mode!=='hold'?'selected':''}>A una central o placa de control (pulso corto)</option><option value="hold" ${g.mode==='hold'?'selected':''}>Directo al motor o a los contactores (queda activado durante el recorrido)</option></select>
     <div class="two"><div><label>Pulso (s)</label><input id="g_pulse" type="number" step="0.1" min="0.1" max="25.5" value="${g.pulse}"></div><div><label>Tiempo de recorrido (s)</label><input id="g_travel" type="number" step="1" min="2" max="600" value="${g.travel}"></div></div>
-    <h3>Finales de carrera (para saber si está abierto o cerrado)</h3>
-    <div class="two"><div><label>Abierto</label><select id="g_io">${iOpt(g.inOpen)}</select></div><div><label>Cerrado</label><select id="g_ic">${iOpt(g.inClosed)}</select></div></div>
-    <p class="note">Sin finales de carrera la app muestra el estado <b>estimado</b> según la última orden. Con ellos muestra el estado real.</p>
+    <label>Relé de PAUSA (opcional)</label><select id="g_stop">${rOpt(g.stop, true)}</select>
+    <p class="note"><b>Pausa:</b> conectado directo al motor, corta los dos relés y el motor se detiene. Con central, si tiene entrada de parada usá un tercer relé; si no, la app repite el pulso del sentido en marcha, que en la mayoría de las centrales lo detiene.</p>
+    <h3>Finales de carrera</h3>
+    <div class="two"><div><label id="g_lio">${T.sa}</label><select id="g_io">${iOpt(g.inOpen)}</select></div><div><label id="g_lic">${T.sc}</label><select id="g_ic">${iOpt(g.inClosed)}</select></div></div>
+    <p class="note">Con finales de carrera la app muestra el estado real. Sin ellos lo estima según la última orden.</p>
     <div class="row">${gid?`<button class="btn r" onclick="delGate('${bid}','${g.id}')">Eliminar</button>`:''}<button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveGate('${bid}','${gid||''}')">Guardar</button></div>`);
   window.__gdraft = g;
 };
 window.saveGate = (bid, gid) => { const b=byId(bid), g=window.__gdraft;
-  const o=+$('g_open').value, c=+$('g_close').value; if(o===c){ fieldErr('g_close','Elegí un relé distinto al de abrir'); return; }
-  const used = gateRel({gates:(b.gates||[]).filter(x=>x.id!==g.id)}); if(used.has(o)||used.has(c)){ toast('Ese relé ya lo usa otro portón'); return; }
+  const o=+$('g_open').value, c=+$('g_close').value, st=+$('g_stop').value;
+  if(o===c){ fieldErr('g_close','Elegí un relé distinto'); return; }
+  if(st>=0 && (st===o || st===c)){ fieldErr('g_stop','El relé de pausa tiene que ser otro'); return; }
+  const used = gateRel({gates:(b.gates||[]).filter(x=>x.id!==g.id)}); if(used.has(o)||used.has(c)||(st>=0&&used.has(st))){ toast('Ese relé ya lo usa otro equipo'); return; }
   const io=+$('g_io').value, ic=+$('g_ic').value; if(io>=0 && io===ic){ fieldErr('g_ic','Usá entradas distintas'); return; }
-  Object.assign(g, {name:$('g_name').value.trim()||'Portón', open:o, close:c, mode:$('g_mode').value,
+  const type=$('g_type').value, T=GTYPES[type];
+  Object.assign(g, {type, name:$('g_name').value.trim()||T.n, open:o, close:c, stop:st, mode:$('g_mode').value,
     pulse:Math.min(25.5,Math.max(0.1,Math.round((+$('g_pulse').value||1)*10)/10)), travel:Math.min(600,Math.max(2,Math.round(+$('g_travel').value||20))), inOpen:io, inClosed:ic});
-  b.gates = b.gates||[]; if(!gid) b.gates.push(g);
-  b.relays[o].name = b.relays[o].name.startsWith('Relé ') ? g.name+' abrir' : b.relays[o].name;
-  b.relays[c].name = b.relays[c].name.startsWith('Relé ') ? g.name+' cerrar' : b.relays[c].name;
-  if(io>=0){ b.inputs[io].kind='Fin de carrera'; if(b.inputs[io].name.startsWith('Entrada ')) b.inputs[io].name=g.name+' abierto'; }
-  if(ic>=0){ b.inputs[ic].kind='Fin de carrera'; if(b.inputs[ic].name.startsWith('Entrada ')) b.inputs[ic].name=g.name+' cerrado'; }
-  save(); closeSheet(); renderRel(); renderIn(); toast('Portón guardado'); };
-window.delGate = (bid, gid) => { const b=byId(bid); b.gates=(b.gates||[]).filter(x=>x.id!==gid); save(); closeSheet(); renderRel(); toast('Portón eliminado'); };
+  b.gates = b.gates||[]; const ix=b.gates.findIndex(x=>x.id===g.id); if(ix>=0) b.gates[ix]=g; else b.gates.push(g);
+  const nm = (i, suf) => { if(i>=0 && b.relays[i].name.startsWith('Relé ')) b.relays[i].name = g.name+' '+suf; };
+  nm(o, T.a.toLowerCase()); nm(c, T.c.toLowerCase()); nm(st, 'pausa');
+  if(io>=0){ b.inputs[io].kind='Fin de carrera'; if(b.inputs[io].name.startsWith('Entrada ')) b.inputs[io].name=g.name+' '+T.sa.toLowerCase(); }
+  if(ic>=0){ b.inputs[ic].kind='Fin de carrera'; if(b.inputs[ic].name.startsWith('Entrada ')) b.inputs[ic].name=g.name+' '+T.sc.toLowerCase(); }
+  save(); closeSheet(); renderRel(); renderIn(); toast('Guardado'); };
+window.delGate = (bid, gid) => { const b=byId(bid); b.gates=(b.gates||[]).filter(x=>x.id!==gid); save(); closeSheet(); renderRel(); toast('Eliminado'); };
 
 let estop = ls.get('estop', false);
 function sendAllOff(){ for(const b of cfg.boards) for(let i=0;i<b.nRel;i++) track(b,i,'off',0,'PARADA DE EMERGENCIA'); return !!(client && brokerOk); }
@@ -1098,7 +1160,7 @@ function renderRel(){
   chips('relChips', relFilter, k=>{relFilter=k; renderRel();});
   const list = cfg.boards.filter(b=>relFilter==='all'||b.id===relFilter);
   if(!cfg.boards.length){ $('relWrap').innerHTML='<div class="panel empty">Todavía no agregaste módulos.<br><br><button class="btn" onclick="tab(\'cfg\')">Ir a Ajustes</button></div>'; paintRel(); return; }
-  $('relWrap').innerHTML = list.map(b=>{ const gr=gateRel(b); return `<div class="mod">${modHead(b, b.nRel>=2?`<button class="mini" onclick="editGate('${b.id}')">+ Portón</button>`:'', true)}
+  $('relWrap').innerHTML = list.map(b=>{ const gr=gateRel(b); return `<div class="mod">${modHead(b, b.nRel>=2?`<button class="mini" onclick="editGate('${b.id}')">+ Portón · cortina · motor</button>`:'', true)}
     ${gateCards(b)}
     <div class="grid ${b.nRel>=8?'compact':''}">${b.relays.map((r,i)=>(gr.has(i) || (!admin && r.hidden)) ? '' : `
       <div class="panel">
