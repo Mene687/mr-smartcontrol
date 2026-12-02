@@ -257,6 +257,7 @@ body:not(.op) .admbar{display:flex}
 .modh b{display:block;font-family:var(--plate);font-stretch:85%;font-size:21px;font-weight:700;line-height:1.1}
 .modh .tag{margin-top:2px}
 .modh .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.modh .mini{background:var(--azul);border-color:var(--azul);color:#fff;padding:8px 12px;font-size:14px}
 .mini{background:#F3F3F0;border:1px solid var(--borde);color:var(--tinta);border-radius:4px;padding:6px 10px;font-family:var(--plate);font-weight:700;font-size:13px;min-height:32px;cursor:pointer}
 .mini.g{border-color:var(--on);color:var(--on)}.mini.r{border-color:var(--red);color:var(--red)}
 .grid.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -466,7 +467,7 @@ h3{color:var(--azul)}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v5.9 — desarrollado por MR ELECTROMECANICA E.A.S</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.0 — desarrollado por MR ELECTROMECANICA E.A.S</p>
 </section>
 </main>
 
@@ -986,7 +987,8 @@ const GT = g => GTYPES[g.type]||GTYPES.porton;
 const mkGate = b => { const used=gateRel(b); const free=[...Array(b.nRel).keys()].filter(i=>!used.has(i));
   return {id:uid(), type:'porton', name:'Portón', open:free[0]??0, close:free[1]??1, stop:-1, mode:'pulse', pulse:1, travel:20, inOpen:-1, inClosed:-1}; };
 const gateRel = b => new Set((b.gates||[]).flatMap(g=>[g.open,g.close].concat(g.stop>=0?[g.stop]:[])));
-let GM = ls.get('gm', {});   // último movimiento de cada equipo: {dir:'open'|'close'|'stop', t}
+let GM = ls.get('gm', {});
+const GREV = {};   // esperas de inversión en curso (no se guardan)   // último movimiento de cada equipo: {dir:'open'|'close'|'stop', t}
 const setGM = (g, dir) => { GM[g.id]={dir, t:Date.now()}; ls.set('gm', GM); };
 function gateMoved(b, i){
   for(const g of b.gates||[]){ const T=GT(g);
@@ -1030,12 +1032,22 @@ window.gateCmd = (bid, gid, dir) => { const b=byId(bid), g=(b.gates||[]).find(x=
     setGM(g,'stop'); addEv('relay', `${b.name} · ${g.name} → PAUSA`); paintGates(); return;
   }
   const rel = dir==='open'?g.open:g.close, other = dir==='open'?g.close:g.open;
-  if(PEND[pkey(b,rel)]) return;
-  // enclavamiento: nunca los dos sentidos activados al mismo tiempo
-  if(S(b).relays[other]===1) track(b, other, 'off', 0, g.name+': enclavamiento');
-  const act = g.mode==='hold' ? 'delay' : 'pulse', sec = g.mode==='hold' ? g.travel : g.pulse;
-  if(!track(b, rel, act, sec)) return;
-  addEv('relay', `${b.name} · ${g.name} → ${(dir==='open'?T.a:T.c).toUpperCase()} (R${rel+1})`);
+  if(PEND[pkey(b,rel)] || GREV[g.id]) return;
+  const st = gateState(b,g);
+  const start = () => { const act = g.mode==='hold' ? 'delay' : 'pulse', sec = g.mode==='hold' ? g.travel : g.pulse;
+    if(track(b, rel, act, sec)) addEv('relay', `${b.name} · ${g.name} → ${(dir==='open'?T.a:T.c).toUpperCase()} (R${rel+1})`); };
+  // Cambio de sentido en marcha: primero se detiene, espera el tiempo de inversión y recién arranca al revés (protege motor y mecánica)
+  const reversing = (st.k==='moving' && st.dir && st.dir!==dir) || S(b).relays[other]===1;
+  if(reversing){
+    if(g.mode==='hold') track(b, other, 'off', 0, g.name+': inversión');
+    else if(g.stop>=0) track(b, g.stop, 'pulse', g.pulse, g.name+': inversión');
+    else if(st.k==='moving') track(b, other, 'pulse', g.pulse, g.name+': inversión');
+    setGM(g,'stop'); const w = Math.max(0.5, +g.rev||1.5);
+    addEv('relay', `${b.name} · ${g.name}: se detiene y en ${w} s ${(dir==='open'?T.a:T.c).toLowerCase()}`);
+    toast(`Deteniendo… en ${w} s ${(dir==='open'?T.a:T.c).toLowerCase()}`);
+    GREV[g.id] = setTimeout(()=>{ delete GREV[g.id]; start(); paintGates(); }, w*1000); paintGates(); return;
+  }
+  start();
 };
 const GSVG = {
   porton:`<svg class="gsvg" viewBox="0 0 220 70" aria-hidden="true"><rect x="2" y="8" width="12" height="60" fill="#5B6067"/><rect x="206" y="8" width="12" height="60" fill="#5B6067"/><rect x="0" y="66" width="220" height="4" fill="#9FA29B"/>
@@ -1079,6 +1091,7 @@ window.editGate = (bid, gid) => { if(needAdmin()) return; const b=byId(bid);
     <div class="two"><div><label id="g_la">Relé para ${T.a.toUpperCase()}</label><select id="g_open">${rOpt(g.open)}</select></div><div><label id="g_lc">Relé para ${T.c.toUpperCase()}</label><select id="g_close">${rOpt(g.close)}</select></div></div>
     <label>Cómo se conecta</label><select id="g_mode"><option value="pulse" ${g.mode!=='hold'?'selected':''}>A una central o placa de control (pulso corto)</option><option value="hold" ${g.mode==='hold'?'selected':''}>Directo al motor o a los contactores (queda activado durante el recorrido)</option></select>
     <div class="two"><div><label>Pulso (s)</label><input id="g_pulse" type="number" step="0.1" min="0.1" max="25.5" value="${g.pulse}"></div><div><label>Tiempo de recorrido (s)</label><input id="g_travel" type="number" step="1" min="2" max="600" value="${g.travel}"></div></div>
+    <label>Pausa antes de invertir el sentido (s)</label><input id="g_rev" type="number" step="0.5" min="0.5" max="10" value="${g.rev||1.5}">
     <label>Relé de PAUSA (opcional)</label><select id="g_stop">${rOpt(g.stop, true)}</select>
     <p class="note"><b>Pausa:</b> conectado directo al motor, corta los dos relés y el motor se detiene. Con central, si tiene entrada de parada usá un tercer relé; si no, la app repite el pulso del sentido en marcha, que en la mayoría de las centrales lo detiene.</p>
     <h3>Finales de carrera</h3>
@@ -1095,7 +1108,7 @@ window.saveGate = (bid, gid) => { const b=byId(bid), g=window.__gdraft;
   const io=+$('g_io').value, ic=+$('g_ic').value; if(io>=0 && io===ic){ fieldErr('g_ic','Usá entradas distintas'); return; }
   const type=$('g_type').value, T=GTYPES[type];
   Object.assign(g, {type, name:$('g_name').value.trim()||T.n, open:o, close:c, stop:st, mode:$('g_mode').value,
-    pulse:Math.min(25.5,Math.max(0.1,Math.round((+$('g_pulse').value||1)*10)/10)), travel:Math.min(600,Math.max(2,Math.round(+$('g_travel').value||20))), inOpen:io, inClosed:ic});
+    pulse:Math.min(25.5,Math.max(0.1,Math.round((+$('g_pulse').value||1)*10)/10)), travel:Math.min(600,Math.max(2,Math.round(+$('g_travel').value||20))), rev:Math.min(10,Math.max(0.5,+$('g_rev').value||1.5)), inOpen:io, inClosed:ic});
   b.gates = b.gates||[]; const ix=b.gates.findIndex(x=>x.id===g.id); if(ix>=0) b.gates[ix]=g; else b.gates.push(g);
   const nm = (i, suf) => { if(i>=0 && b.relays[i].name.startsWith('Relé ')) b.relays[i].name = g.name+' '+suf; };
   nm(o, T.a.toLowerCase()); nm(c, T.c.toLowerCase()); nm(st, 'pausa');
