@@ -356,6 +356,8 @@ h3{color:var(--azul)}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
 .colp{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;border:1px solid var(--borde);border-radius:4px;background:#fff;color:var(--tinta);font-weight:600;font-size:13px}
 .colp input{width:40px;height:30px;padding:0;border:none;background:none;flex:none}
+.gst.blk{animation:blk .6s 2}
+@keyframes blk{50%{outline:3px solid var(--red);outline-offset:2px}}
 </style>
 </head>
 <body>
@@ -471,7 +473,7 @@ h3{color:var(--azul)}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.2 — desarrollado por MR ELECTROMECANICA E.A.S</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.3 — desarrollado por MR ELECTROMECANICA E.A.S</p>
 </section>
 </main>
 
@@ -1042,6 +1044,8 @@ function gateState(b, g){
   }
   return {k:'unk', t:'Sin dato', p:p==null?0:p};
 }
+function gateBlock(g, msg){ toast('⛔ '+msg); try{ navigator.vibrate && navigator.vibrate([60,40,60]); }catch(e){}
+  const el=$('gs_'+g.id); if(el){ el.classList.remove('blk'); void el.offsetWidth; el.classList.add('blk'); } addEv('sys', msg+' — orden bloqueada para proteger el motor'); }
 window.gateCmd = (bid, gid, dir) => { const b=byId(bid), g=(b.gates||[]).find(x=>x.id===gid); if(!g) return; const T=GT(g);
   try{ navigator.vibrate && navigator.vibrate(20); }catch(e){}
   if(dir==='stop'){
@@ -1059,7 +1063,10 @@ window.gateCmd = (bid, gid, dir) => { const b=byId(bid), g=(b.gates||[]).find(x=
   const rel = dir==='open'?g.open:g.close, other = dir==='open'?g.close:g.open;
   if(PEND[pkey(b,rel)] || GREV[g.id]) return;
   const st = gateState(b,g);
-  if(!(st.k==='moving') && ((dir==='open' && st.k==='open' && g.inOpen>=0) || (dir==='close' && st.k==='closed' && g.inClosed>=0))){ toast(`Ya está ${(dir==='open'?T.sa:T.sc).toLowerCase()}`); return; }
+  // Protección del motor: si ya está en ese final o ya va en ese sentido, NO se vuelve a activar el relé
+  const atEnd = dir==='open' ? (st.k==='open' || (st.p!=null && st.p>=1)) : (st.k==='closed' || (st.p!=null && st.p<=0 && st.k!=='unk'));
+  if(st.k!=='moving' && atEnd){ gateBlock(g, `${g.name}: ya está ${(dir==='open'?T.sa:T.sc).toLowerCase()}`); return; }
+  if(st.k==='moving' && st.dir===dir){ gateBlock(g, `${g.name}: ya está ${(dir==='open'?T.ma:T.mc).toLowerCase().replace('…','')}`); return; }
   const start = () => { delete GSTOPP[g.id]; const act = g.mode==='hold' ? 'delay' : 'pulse', sec = g.mode==='hold' ? g.travel : g.pulse;
     if(track(b, rel, act, sec)) addEv('relay', `${b.name} · ${g.name} → ${(dir==='open'?T.a:T.c).toUpperCase()} (R${rel+1})`); };
   // Cambio de sentido en marcha: primero se detiene, espera el tiempo de inversión y recién arranca al revés (protege motor y mecánica)
