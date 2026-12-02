@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1C1E21">
+<meta name="theme-color" content="#23408E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -274,6 +274,47 @@ body:not(.op) .admbar{display:flex}
 .mrow b{font-family:var(--plate);font-stretch:85%;font-size:17px}
 .addm{width:100%;margin-top:10px;border:1px dashed var(--azul);background:#fff;color:var(--azul)}
 @media(min-width:760px){.grid.compact{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* ---- Color: azul MR en cabecera y barra, código de colores de tablero en tarjetas ---- */
+header{background:var(--azul)}
+.brand small,.brand .mut{color:#C9D4F2}
+.led-s{color:#E3E9F8}
+.lockb{background:#1A3172;border-color:#3D5BB0;color:#E3E9F8}
+.lockb.adm{background:#1A3172;border-color:var(--seg);color:var(--seg)}
+.dot{box-shadow:0 0 0 2px #C9D4F2,0 0 0 3px #142a63}
+.dot.ok{box-shadow:0 0 0 2px #C9D4F2,0 0 0 3px #142a63,0 0 8px #2fbf5a99}
+.dot.err{box-shadow:0 0 0 2px #C9D4F2,0 0 0 3px #142a63,0 0 8px #e0283c99}
+nav{background:var(--azul)}
+nav button{color:#B9C6EA}
+nav button.a{color:#fff}
+/* tarjetas de relé: franja superior según estado */
+.grid .panel{border-top:5px solid #9FA29B}
+.grid .panel:has(.pb.on){border-top-color:var(--on);background:#EEF6F0}
+.grid .panel:has(.pb.pend){border-top-color:var(--amb)}
+.grid .panel:has(.pb.fail){border-top-color:var(--red);background:#FBEFF1}
+/* entradas: franja lateral ámbar cuando está activa */
+.panel:has(.inp){border-left:5px solid #9FA29B}
+.panel:has(.lamp.a){border-left-color:var(--amb);background:#FBF5E3}
+/* indicadores de arriba con su color */
+.stat{border-left:5px solid var(--azul)}
+.stats .stat:nth-child(1){border-left-color:var(--on)}.stats .stat:nth-child(1) b{color:#17803a}
+.stats .stat:nth-child(2){border-left-color:var(--amb)}.stats .stat:nth-child(2) b{color:#9a6b00}
+.stats .stat:nth-child(3){border-left-color:var(--azul)}.stats .stat:nth-child(3) b{color:var(--azul)}
+/* encabezado de módulo y títulos en azul */
+.modh{border-bottom:3px solid var(--azul)}
+.modh b{color:var(--azul)}
+h3{color:var(--azul)}
+.sec-t{color:var(--azul)}
+.sm{background:#E4E9F5;border-color:#B7C3E3;color:#1A3172}
+.sm:active{background:#CCD6EE}
+.chip.a{background:var(--azul);border-color:var(--azul);color:#fff}
+.btn.s{background:#E4E9F5;border-color:#B7C3E3;color:#1A3172}
+.admbar{border-left:5px solid var(--seg)}
+#welcome{background:var(--azul)}
+#welcome .wlink{color:#fff}
+.flag{box-shadow:0 -3px 0 #fff}
+#welcome h1{color:#fff}
+#welcome .wsub{color:#C9D4F2}
 </style>
 </head>
 <body>
@@ -389,7 +430,7 @@ body:not(.op) .admbar{display:flex}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v5.6 — desarrollado por MR ELECTROMECANICA E.A.S</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v5.7 — desarrollado por MR ELECTROMECANICA E.A.S</p>
 </section>
 </main>
 
