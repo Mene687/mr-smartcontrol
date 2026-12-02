@@ -1,13 +1,13 @@
 {
   "name": "MR SmartControl",
   "short_name": "SmartControl",
-  "description": "MR SmartControl - Control remoto de relés y entradas para tableros eléctricos (MR Electromecánica)",
+  "description": "MR SmartControl - Control remoto de relés y entradas para tableros eléctricos (MR ELECTROMECANICA E.A.S)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#050b16",
-  "theme_color": "#050b16",
+  "background_color": "#D5D6D0",
+  "theme_color": "#1C1E21",
   "lang": "es",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
