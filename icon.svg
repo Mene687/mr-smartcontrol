@@ -1,20 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
- <defs><radialGradient id="g" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e2ffe9"/><stop offset=".35" stop-color="#4fd27a"/><stop offset=".85" stop-color="#1f9d45"/><stop offset="1" stop-color="#0f5c27"/></radialGradient>
- <linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6E7E2"/><stop offset="1" stop-color="#C9CAC4"/></linearGradient></defs>
- <rect width="512" height="512" rx="112" fill="#23408E"/>
- <!-- puerta de tablero RAL 7035 -->
- <rect x="112" y="84" width="288" height="344" rx="18" fill="url(#d)"/>
- <rect x="112" y="84" width="288" height="344" rx="18" fill="none" stroke="#9FA29B" stroke-width="6"/>
- <rect x="100" y="140" width="16" height="46" rx="4" fill="#5B6067"/><rect x="100" y="326" width="16" height="46" rx="4" fill="#5B6067"/>
- <rect x="362" y="228" width="16" height="64" rx="6" fill="#1C1E21"/>
- <!-- rótulo grabado -->
- <rect x="160" y="128" width="168" height="34" rx="4" fill="#1C1E21"/>
- <rect x="178" y="141" width="132" height="8" rx="2" fill="#F1F1EC" opacity=".8"/>
- <!-- pilotos -->
- <circle cx="196" cy="250" r="34" fill="#9aa0a6"/><circle cx="196" cy="250" r="26" fill="url(#g)"/><circle cx="187" cy="241" r="6" fill="#fff" opacity=".6"/>
- <circle cx="292" cy="250" r="34" fill="#9aa0a6"/><circle cx="292" cy="250" r="26" fill="#6b1420"/>
- <!-- enlace: ondas saliendo de la puerta -->
- <rect x="160" y="318" width="168" height="10" rx="3" fill="#9FA29B"/><rect x="160" y="344" width="120" height="10" rx="3" fill="#9FA29B"/>
- <g fill="none" stroke="#F1F1EC" stroke-width="14" stroke-linecap="round"><path d="M404 98 a30 30 0 0 1 30 30"/><path d="M404 68 a60 60 0 0 1 60 60"/></g>
- <circle cx="404" cy="128" r="12" fill="#F5C400"/>
+ <rect width="512" height="512" rx="96" fill="#F1F1EC"/>
+ <!-- "PL" trazado como un solo conductor, de borne a borne -->
+ <path d="M108 392 V128 H210 A64 64 0 0 1 210 256 H108 M326 128 V392 H404" fill="none" stroke="#1C1E21" stroke-width="34" stroke-linejoin="round"/>
+ <circle cx="108" cy="392" r="30" fill="#1C1E21"/><circle cx="108" cy="392" r="12" fill="#F1F1EC"/>
+ <circle cx="404" cy="392" r="30" fill="#2FBF5A"/><circle cx="404" cy="392" r="12" fill="#F1F1EC"/>
 </svg>
