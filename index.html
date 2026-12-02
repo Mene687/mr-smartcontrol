@@ -988,11 +988,13 @@ const mkGate = b => { const used=gateRel(b); const free=[...Array(b.nRel).keys()
   return {id:uid(), type:'porton', name:'Portón', open:free[0]??0, close:free[1]??1, stop:-1, mode:'pulse', pulse:1, travel:20, inOpen:-1, inClosed:-1}; };
 const gateRel = b => new Set((b.gates||[]).flatMap(g=>[g.open,g.close].concat(g.stop>=0?[g.stop]:[])));
 let GM = ls.get('gm', {});
-const GREV = {};   // esperas de inversión en curso (no se guardan)   // último movimiento de cada equipo: {dir:'open'|'close'|'stop', t}
+const GREV = {};   // esperas de inversión en curso (no se guardan)
+const GSTOPP = {}; // pulsos de parada recién enviados: no cuentan como arranque   // último movimiento de cada equipo: {dir:'open'|'close'|'stop', t}
 const setGM = (g, dir) => { GM[g.id]={dir, t:Date.now()}; ls.set('gm', GM); };
 function gateMoved(b, i){
   for(const g of b.gates||[]){ const T=GT(g);
-    const dir = i===g.open?'open':i===g.close?'close':i===g.stop?'stop':null; if(!dir) continue;
+    let dir = i===g.open?'open':i===g.close?'close':i===g.stop?'stop':null; if(!dir) continue;
+    if(GSTOPP[g.id] && Date.now()-GSTOPP[g.id] < 6000 && dir!=='stop') dir='stop';
     setGM(g, dir); addEv('relay', `${b.name} · ${g.name}: ${dir==='open'?T.ma:dir==='close'?T.mc:'pausa'}`); }
 }
 // motor directo: si el relé del sentido en marcha se corta antes de tiempo, quedó detenido (pausa desde otro equipo)
@@ -1027,21 +1029,21 @@ window.gateCmd = (bid, gid, dir) => { const b=byId(bid), g=(b.gates||[]).find(x=
     } else {                                     // central paso a paso: un pulso en el sentido en marcha la detiene
       const m=GM[g.id], st=gateState(b,g);
       if(!(m && st.k==='moving')){ toast('No está en movimiento'); return; }
-      if(!track(b, m.dir==='open'?g.open:g.close, 'pulse', g.pulse)) return;
+      GSTOPP[g.id]=Date.now(); if(!track(b, m.dir==='open'?g.open:g.close, 'pulse', g.pulse)) return;
     }
     setGM(g,'stop'); addEv('relay', `${b.name} · ${g.name} → PAUSA`); paintGates(); return;
   }
   const rel = dir==='open'?g.open:g.close, other = dir==='open'?g.close:g.open;
   if(PEND[pkey(b,rel)] || GREV[g.id]) return;
   const st = gateState(b,g);
-  const start = () => { const act = g.mode==='hold' ? 'delay' : 'pulse', sec = g.mode==='hold' ? g.travel : g.pulse;
+  const start = () => { delete GSTOPP[g.id]; const act = g.mode==='hold' ? 'delay' : 'pulse', sec = g.mode==='hold' ? g.travel : g.pulse;
     if(track(b, rel, act, sec)) addEv('relay', `${b.name} · ${g.name} → ${(dir==='open'?T.a:T.c).toUpperCase()} (R${rel+1})`); };
   // Cambio de sentido en marcha: primero se detiene, espera el tiempo de inversión y recién arranca al revés (protege motor y mecánica)
   const reversing = (st.k==='moving' && st.dir && st.dir!==dir) || S(b).relays[other]===1;
   if(reversing){
     if(g.mode==='hold') track(b, other, 'off', 0, g.name+': inversión');
     else if(g.stop>=0) track(b, g.stop, 'pulse', g.pulse, g.name+': inversión');
-    else if(st.k==='moving') track(b, other, 'pulse', g.pulse, g.name+': inversión');
+    else if(st.k==='moving'){ GSTOPP[g.id]=Date.now(); track(b, other, 'pulse', g.pulse, g.name+': inversión'); }
     setGM(g,'stop'); const w = Math.max(0.5, +g.rev||1.5);
     addEv('relay', `${b.name} · ${g.name}: se detiene y en ${w} s ${(dir==='open'?T.a:T.c).toLowerCase()}`);
     toast(`Deteniendo… en ${w} s ${(dir==='open'?T.a:T.c).toLowerCase()}`);
