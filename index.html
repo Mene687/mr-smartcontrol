@@ -138,7 +138,7 @@ th{color:var(--tinta);font-weight:700}
 code{font-family:ui-monospace,monospace;font-size:12px;color:var(--azul);overflow-wrap:anywhere}
 
 /* Barra inferior */
-nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--rotulo);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--rotulo);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 nav button{background:none;border:none;color:#9DA3AA;padding:10px 0 11px;font-family:var(--plate);font-stretch:85%;font-size:13px;font-weight:600;letter-spacing:.03em;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;cursor:pointer}
 nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
 nav button.a{color:#fff}
@@ -369,6 +369,24 @@ h3{color:var(--azul)}
 .gsvg{width:100%;height:100%;max-height:none!important}
 .gst{min-height:48px;display:flex;align-items:center;justify-content:center}
 .grow{margin-top:auto;padding-top:10px}
+
+/* Automatizaciones */
+.runner{border-left:5px solid var(--azul);margin-bottom:6px}
+.arow{display:flex;align-items:center;gap:10px;margin-bottom:8px;border-left:5px solid var(--on)}
+.arow.off{border-left-color:#9FA29B;opacity:.7}
+.arow .i{flex:1;min-width:0}.arow b{font-family:var(--plate);font-stretch:85%;font-size:17px}
+.arow .mut{margin-top:2px}
+.sw{position:relative;width:46px;height:26px;margin:0;flex:none}.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#B9BBB4;border-radius:13px;transition:.15s}.sw span::before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--on)}.sw input:checked+span::before{transform:translateX(20px)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{padding:11px;border:1px solid #B7C3E3;background:#E4E9F5;color:#1A3172;border-radius:4px;font-family:var(--ui);font-weight:700;font-size:14px;cursor:pointer}
+.seg button.a{background:var(--azul);color:#fff;border-color:var(--azul)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days label{margin:0}.days input{display:none}
+.days span{display:block;text-align:center;padding:9px 0;border:1px solid var(--borde);border-radius:4px;background:#fff;color:var(--tinta);font-weight:700;font-size:13px;cursor:pointer}
+.days input:checked+span{background:var(--azul);border-color:var(--azul);color:#fff}
+nav button{font-size:11.5px}
 </style>
 </head>
 <body>
@@ -409,6 +427,18 @@ h3{color:var(--azul)}
   <div class="chips2" id="inChips"></div>
   <div id="inWrap"></div>
   <p class="note">Tocá ⚙ en cada entrada para ponerle nombre, tipo de sensor, lógica y reglas. Una regla puede mover un relé de <b>cualquier módulo</b>. Las reglas de la app funcionan <b>mientras la app está abierta</b>; para que funcionen siempre, configurá <b>Input Link Relay</b> en el panel web de cada placa.</p>
+</section>
+
+<section id="t-auto">
+  <div class="sec-t">Automatizaciones</div>
+  <div class="panel runner" id="runBox"></div>
+  <h3>Horarios y reglas</h3>
+  <div id="autoList"></div>
+  <button class="btn addm" onclick="editAuto()">+ Nueva automatización</button>
+  <h3>Enclavamientos</h3>
+  <p class="note">Dos salidas que nunca pueden estar encendidas al mismo tiempo (por ejemplo, dos contactores o una bomba y un compresor). Se respeta siempre, aunque la orden venga de un horario o una regla.</p>
+  <div id="lockList"></div>
+  <button class="btn addm" onclick="editLock()">+ Nuevo enclavamiento</button>
 </section>
 
 <section id="t-ev">
@@ -484,13 +514,14 @@ h3{color:var(--azul)}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.4 — desarrollado por MR ELECTROMECANICA E.A.S</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.5 — desarrollado por MR ELECTROMECANICA E.A.S</p>
 </section>
 </main>
 
 <nav>
   <button class="a" data-t="rel" onclick="tab('rel')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5"/><path d="M8.5 9a5 5 0 1 0 7 0"/></svg>RELÉS</button>
   <button data-t="in" onclick="tab('in')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 14 0M2 12a10 10 0 0 1 20 0"/></svg>ENTRADAS</button>
+  <button data-t="auto" onclick="tab('auto')"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>AUTOMATIZAR</button>
   <button data-t="ev" onclick="tab('ev')"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>EVENTOS</button>
   <button data-t="cfg" onclick="tab('cfg')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>AJUSTES</button>
 </nav>
@@ -570,7 +601,7 @@ function fitBoard(b){
 const mkBoard = (sn, name, nRel=4, nIn=4) => fitBoard({id:uid(), sn:String(sn||''), name, pass:'0', nRel, nIn, relays:[], inputs:[]});
 function loadCfg(){
   const c = ls.get('cfg', {});
-  const o = {url:c.url||'wss://mqtt.flespi.io', user:c.user||'', passw:c.passw||'', name:c.name||'', boards:c.boards||[], auth:c.auth||null, updated:c.updated||0, clients:c.clients||[], client:c.client||null};
+  const o = {url:c.url||'wss://mqtt.flespi.io', user:c.user||'', passw:c.passw||'', name:c.name||'', boards:c.boards||[], auth:c.auth||null, updated:c.updated||0, clients:c.clients||[], client:c.client||null, autos:c.autos||[], locks:c.locks||[]};
   if(!c.boards && c.sn){ // migración desde la versión de un solo módulo
     const b = {id:uid(), sn:c.sn, name:'Módulo 1', pass:c.pass||'0', nRel:4, nIn:4, relays:c.relays||[], inputs:c.inputs||[]};
     o.boards = [b];
@@ -697,7 +728,7 @@ async function refreshClient(){
 }
 window.logoutClient = () => { try{ localStorage.removeItem('mr_cfg'); localStorage.removeItem('mr_st3'); localStorage.removeItem('mr_stats3'); }catch(e){} location.reload(); };
 function applyCloudCfg(c){
-  cfg = Object.assign({url:'wss://mqtt.flespi.io', user:'', passw:'', name:''}, c); cfg.boards = cfg.boards||[]; cfg.boards.forEach(fitBoard);
+  cfg = Object.assign({url:'wss://mqtt.flespi.io', user:'', passw:'', name:'', autos:[], locks:[]}, c); cfg.boards = cfg.boards||[]; cfg.boards.forEach(fitBoard);
   ls.set('cfg', cfg); renderAll(); paintEstop();
 }
 
@@ -862,7 +893,7 @@ function connect(){
   raw('Conectando a '+cfg.url);
   client = mqtt.connect(url, {username:tok, password:(cfg.user && cfg.passw)||undefined, clientId:'mrapp-'+Math.random().toString(16).slice(2,10),
     keepalive:30, reconnectPeriod:3000, connectTimeout:10000, clean:true, protocolVersion:4});
-  client.on('connect', ()=>{ brokerOk=true; raw('✓ Conectado al servidor'); paintConn(); subscribeAll(); if(pendingPush) cloudPush(); if(admin && cfg.auth && (cfg.clients||[]).length) pushAllClients(); });
+  client.on('connect', ()=>{ brokerOk=true; raw('✓ Conectado al servidor'); paintConn(); subscribeAll(); runnerWatch(); runnerBeat(); if(pendingPush) cloudPush(); if(admin && cfg.auth && (cfg.clients||[]).length) pushAllClients(); });
   client.on('reconnect', ()=>{ raw('… reconectando'); paintConn(); });
   client.on('close', ()=>{ if(brokerOk) raw('✗ Conexión cerrada'); brokerOk=false; paintConn(); });
   client.on('error', e=>{ raw('✗ '+e.message); if(/auth|Not authorized|Bad user/i.test(e.message)) toast('Usuario/token rechazado por el servidor'); });
@@ -873,6 +904,7 @@ const jStatus = m => { try{ const j=JSON.parse(m); if(j && j.status!=null) retur
 function onMsg(topic, payload){
   const msg = payload.toString(); msgCount++; lastMsg=Date.now();
   const wt = WAITS.get(topic); if(wt){ wt.cb(msg); return; }
+  if(WATCH_RUN && topic===WATCH_RUN){ try{ RUN_INFO=JSON.parse(msg); if(curTab==='auto') renderAutos(); }catch(e){} return; }
   if(topic.startsWith('/mrsmartcontrol/')) return;
   const m0 = topic.match(/^\/dingtian\/relay([^/]+)\/out\/(.+)$/); if(!m0) return;
   const sn = m0[1], k = m0[2];
@@ -885,6 +917,7 @@ function onMsg(topic, payload){
     const prevR=s.relays[i]; s.relays[i]=toBit(jStatus(msg)); s.rt[i]=Date.now(); setOnline(b,true); onRelayMsg(b, i, s.relays[i]);
     if(s.relays[i]===1 && prevR!==1) gateMoved(b, i);
     if(s.relays[i]===0 && prevR===1) gateRelOff(b, i);
+    if(prevR!=null && prevR!==s.relays[i]) autoTrig(`r|${b.id}|${i}|${s.relays[i]?'on':'off'}`);
     paintRel(); paintGates();
   } else if((m = k.match(/^i(\d+)$/)) || (m = k.match(/^input(\d+)$/))){
     const i=+m[1]-1; if(i<0||i>=b.nIn) return;
@@ -908,6 +941,7 @@ function onInput(b, i, lv){
     if(a) stt.count++; stt.last=Date.now();
     addEv(a?'in_on':'in_off', `${b.name} · ${c.name} (I${i+1}) → ${a?'ACTIVA':'en reposo'}`);
     if(a){ toast('🔔 '+c.name+' activada'); try{ navigator.vibrate && navigator.vibrate(150); }catch(e){} }
+    autoTrig(`i|${b.id}|${i}|${a?'act':'rest'}`);
     if(a && c.kind==='Parada de emergencia') triggerEstop('por '+c.name+' ('+b.name+' I'+(i+1)+')');
     else runRule(a?c.onAct:c.onDeact, c.name);
   }
@@ -932,6 +966,7 @@ let failQ = [], failT = null;
 const pkey = (b,i) => b.id+'_'+i;
 function track(b, i, action, sec, src){
   if(estop && action!=='off'){ toast('⛔ Parada de emergencia activa: rearmá primero'); return false; }
+  if(!lockCheck(b, i, action)) return false;
   const k=pkey(b,i); if(PEND[k]) clearTimeout(PEND[k].t);
   delete FAILED[k];
   // órdenes masivas (todos, reglas, parada): si el relé ya está confirmado en ese estado, se envía sin esperar respuesta
@@ -1180,6 +1215,145 @@ window.saveGate = (bid, gid) => { const b=byId(bid), g=window.__gdraft;
   save(); closeSheet(); renderRel(); renderIn(); toast('Guardado'); };
 window.delGate = (bid, gid) => { const b=byId(bid); b.gates=(b.gates||[]).filter(x=>x.id!==gid); save(); closeSheet(); renderRel(); toast('Eliminado'); };
 
+
+// ====================== AUTOMATIZACIONES ======================
+// Horarios (día y hora con segundos), reglas "cuando pasa X → hacer Y" y enclavamientos.
+// Se ejecutan en el equipo marcado como "equipo de automatización" (por ejemplo la PC que queda encendida).
+const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const isRunner = () => ls.get('autoRunner', false) && !cfg.client;
+let RUN_INFO = null;   // latido del equipo que ejecuta (visto por la nube)
+const runnerTopic = async () => '/mrsmartcontrol/run/'+(await sha('r|'+(cfg.user||''))).slice(0,24);
+async function runnerBeat(){ if(!isRunner() || !client || !brokerOk || !cfg.user) return;
+  try{ client.publish(await runnerTopic(), JSON.stringify({dev:ls.get('devName','Este equipo'), t:Date.now()}), {qos:0, retain:true}); }catch(e){} }
+async function runnerWatch(){ if(!client || !brokerOk || !cfg.user) return; try{ const t=await runnerTopic(); client.subscribe(t); WATCH_RUN=t; }catch(e){} }
+let WATCH_RUN = null;
+setInterval(runnerBeat, 30000);
+// --- opciones para los formularios ---
+function trigOptions(){ const o=[];
+  for(const b of cfg.boards){ const m=cfg.boards.length>1?b.name+' · ':'';
+    b.relays.forEach((r,i)=>{ o.push([`r|${b.id}|${i}|on`, `${m}${r.name} (R${i+1}) se enciende`]); o.push([`r|${b.id}|${i}|off`, `${m}${r.name} (R${i+1}) se apaga`]); });
+    b.inputs.forEach((x,i)=>{ o.push([`i|${b.id}|${i}|act`, `${m}${x.name} (I${i+1}) se activa`]); o.push([`i|${b.id}|${i}|rest`, `${m}${x.name} (I${i+1}) vuelve a reposo`]); });
+    (b.gates||[]).forEach(g=>{ const T=GT(g); o.push([`g|${b.id}|${g.id}|open`, `${m}${g.name} queda ${T.sa.toLowerCase()}`]); o.push([`g|${b.id}|${g.id}|closed`, `${m}${g.name} queda ${T.sc.toLowerCase()}`]);
+      o.push([`g|${b.id}|${g.id}|mopen`, `${m}${g.name} empieza a ${T.a.toLowerCase()}`]); o.push([`g|${b.id}|${g.id}|mclose`, `${m}${g.name} empieza a ${T.c.toLowerCase()}`]); }); }
+  return o; }
+function actOptions(){ const o=[];
+  for(const b of cfg.boards){ const m=cfg.boards.length>1?b.name+' · ':'', gr=gateRel(b);
+    (b.gates||[]).forEach(g=>{ const T=GT(g); o.push([`g|${b.id}|${g.id}|open`, `${m}${g.name} → ${T.a}`]); o.push([`g|${b.id}|${g.id}|close`, `${m}${g.name} → ${T.c}`]); o.push([`g|${b.id}|${g.id}|stop`, `${m}${g.name} → Pausa`]); });
+    b.relays.forEach((r,i)=>{ if(gr.has(i)) return; o.push([`r|${b.id}|${i}|on`, `${m}${r.name} (R${i+1}) → Encender`]); o.push([`r|${b.id}|${i}|off`, `${m}${r.name} (R${i+1}) → Apagar`]); o.push([`r|${b.id}|${i}|pulse`, `${m}${r.name} (R${i+1}) → Pulso`]); }); }
+  o.push(['all||0|off','Todo → Apagar']);
+  return o; }
+const optLabel = (opts, v) => (opts.find(x=>x[0]===v)||[,'(ya no existe)'])[1];
+// --- ejecutar una acción ---
+function runAction(v, src){
+  const [k, bid, x, act] = String(v).split('|');
+  if(k==='all'){ for(const b of cfg.boards) for(let i=0;i<b.nRel;i++) track(b,i,'off',0,src); addEv('rule', `${src}: todo → APAGAR`); return; }
+  const b=byId(bid); if(!b) return;
+  if(k==='g'){ const g=(b.gates||[]).find(y=>y.id===x); if(!g) return; const T=GT(g); addEv('rule', `${src}: ${g.name} → ${act==='open'?T.a:act==='close'?T.c:'Pausa'}`); window.gateCmd(bid, x, act); return; }
+  const i=+x, r=b.relays[i]; if(!r) return;
+  if(track(b, i, act, act==='pulse'?r.pulse:act==='delay'?r.delay:0, src)) addEv('rule', `${src}: ${r.name} → ${ACT[act]||act}`);
+}
+const AUTO_T = {};   // esperas pendientes de las reglas
+function fire(a, why){
+  if(!a.on || !isRunner()) return;
+  if(estop && !String(a.act).endsWith('|off')){ addEv('err', `${a.name}: no se ejecutó (parada de emergencia activa)`); return; }
+  const go = () => { delete AUTO_T[a.id]; runAction(a.act, 'Automatización «'+a.name+'»'+(why?' ('+why+')':'')); };
+  clearTimeout(AUTO_T[a.id]);
+  if(+a.wait>0) AUTO_T[a.id]=setTimeout(go, a.wait*1000); else go();
+}
+// disparadores: llamados desde los cambios de estado
+function autoTrig(key){ for(const a of cfg.autos||[]) if(a.kind==='rule' && a.trig===key) fire(a, optLabel(trigOptions(), key)); }
+const GLAST = {};
+function gateWatch(){ for(const b of cfg.boards) for(const g of b.gates||[]){ const st=gateState(b,g), k=st.k+(st.dir||''), prev=GLAST[g.id]; GLAST[g.id]=k;
+  if(prev===undefined || prev===k) continue;
+  if(st.k==='open') autoTrig(`g|${b.id}|${g.id}|open`); if(st.k==='closed') autoTrig(`g|${b.id}|${g.id}|closed`);
+  if(st.k==='moving') autoTrig(`g|${b.id}|${g.id}|m${st.dir}`); } }
+// reloj: horarios al segundo
+let lastSec = '';
+setInterval(()=>{
+  gateWatch();
+  if(!isRunner()) return;
+  const d=new Date(), hms=d.toTimeString().slice(0,8); if(hms===lastSec) return; lastSec=hms;
+  for(const a of cfg.autos||[]) if(a.kind==='time' && a.on && (a.days||[]).includes(d.getDay()) && (a.time||'').padEnd(8,':00').slice(0,8)===hms){
+    const key=d.toDateString()+hms; if(a._last===key) continue; a._last=key; fire(a, 'horario '+hms); }
+}, 250);
+// --- enclavamientos: se aplican a toda orden de encendido ---
+function lockCheck(b, i, action){
+  if(action==='off') return true;
+  for(const L of cfg.locks||[]){
+    const me = (L.a.b===b.id && L.a.i===i) ? L.b : (L.b.b===b.id && L.b.i===i) ? L.a : null; if(!me) continue;
+    const ob=byId(me.b); if(!ob) continue;
+    if(S(ob).relays[me.i]===1){
+      const on=ob.relays[me.i].name;
+      if(L.mode==='block'){ toast(`⛔ Enclavamiento: primero apagá ${on}`); addEv('err', `Enclavamiento: ${b.relays[i].name} no se encendió porque ${on} está encendido`); return false; }
+      track(ob, me.i, 'off', 0, 'enclavamiento'); addEv('rule', `Enclavamiento: se apagó ${on} para encender ${b.relays[i].name}`);
+    } }
+  return true;
+}
+// --- pantalla ---
+function renderAutos(){
+  if(!$('autoList')) return;
+  const run=isRunner(), other = RUN_INFO && !run && Date.now()-RUN_INFO.t<120000;
+  $('runBox').innerHTML = `<label class="chk" style="margin:0"><input type="checkbox" ${run?'checked':''} onchange="setRunner(this.checked)"> <b>Este equipo ejecuta las automatizaciones</b></label>
+    <p class="note" style="margin:8px 0 0">${run?'✅ Los horarios, reglas y enclavamientos se ejecutan desde este equipo. Dejalo <b>encendido, con internet y con PanelLink abierto</b> (ideal: la PC del lugar).':
+      other?`✅ Las ejecuta <b>${esc(RUN_INFO.dev||'otro equipo')}</b> (activo ${ago(RUN_INFO.t)}).`:'⚠ Ningún equipo está ejecutando las automatizaciones. Marcá esta casilla en la PC que queda siempre encendida.'}</p>
+    ${run?`<label>Nombre de este equipo</label><input id="devName" value="${esc(ls.get('devName','PC del local'))}" onchange="ls.set('devName',this.value.trim()||'Este equipo'); runnerBeat()">`:''}`;
+  const T=trigOptions(), A=actOptions();
+  $('autoList').innerHTML = (cfg.autos||[]).length ? cfg.autos.map(a=>`<div class="panel arow ${a.on?'':'off'}">
+      <div class="i"><b>${esc(a.name)}</b><div class="mut">${a.kind==='time' ? `🕒 ${esc(a.time)} · ${(a.days||[]).length===7?'todos los días':(a.days||[]).map(d=>DAYS[d]).join(' ')}` : `⚡ Cuando ${esc(optLabel(T,a.trig))}`}${+a.wait>0?` · espera ${a.wait} s`:''}</div>
+      <div class="mut">→ ${esc(optLabel(A,a.act))}</div></div>
+      <label class="sw"><input type="checkbox" ${a.on?'checked':''} onchange="toggleAuto('${a.id}',this.checked)"><span></span></label>
+      <button class="mini" onclick="editAuto('${a.id}')">⚙</button></div>`).join('') : '<p class="note">Todavía no hay automatizaciones.</p>';
+  const rl = (x) => { const b=byId(x.b); return b && b.relays[x.i] ? (cfg.boards.length>1?b.name+' · ':'')+b.relays[x.i].name+' (R'+(x.i+1)+')' : '?'; };
+  $('lockList').innerHTML = (cfg.locks||[]).length ? cfg.locks.map(L=>`<div class="panel arow"><div class="i"><b>${esc(rl(L.a))} ⟷ ${esc(rl(L.b))}</b>
+      <div class="mut">${L.mode==='block'?'No deja encender uno si el otro está encendido':'Al encender uno, apaga primero el otro'}</div></div>
+      <button class="mini" onclick="delLock('${L.id}')">Quitar</button></div>`).join('') : '<p class="note">Sin enclavamientos.</p>';
+}
+window.setRunner = on => { ls.set('autoRunner', !!on); if(on && !ls.get('devName',null)) ls.set('devName','PC del local'); runnerBeat(); renderAutos(); toast(on?'Este equipo ejecuta las automatizaciones':'Este equipo dejó de ejecutar las automatizaciones'); };
+window.toggleAuto = (id, on) => { const a=cfg.autos.find(x=>x.id===id); a.on=on; save(); renderAutos(); };
+window.editAuto = id => { if(needAdmin()) return;
+  if(!cfg.boards.length){ toast('Primero agregá un módulo'); return; }
+  const a = id ? Object.assign({}, cfg.autos.find(x=>x.id===id)) : {id:uid(), name:'', kind:'time', time:'07:00:00', days:[1,2,3,4,5], trig:'', wait:0, act:'', on:true};
+  const T=trigOptions(), A=actOptions(), sel=(o,v)=>o.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
+  openSheet(`<h2>${id?'Editar automatización':'Nueva automatización'}</h2>
+    <label>Nombre</label><input id="a_name" value="${esc(a.name)}" placeholder="Ej.: Prender pantallas a la mañana" maxlength="40">
+    <label>¿Cuándo se ejecuta?</label>
+    <div class="seg"><button type="button" class="${a.kind==='time'?'a':''}" onclick="autoKind('time')">🕒 A una hora</button><button type="button" class="${a.kind==='rule'?'a':''}" onclick="autoKind('rule')">⚡ Cuando pasa algo</button></div>
+    <div id="a_time" class="${a.kind==='time'?'':'hide'}">
+      <label>Hora (con segundos)</label><input id="a_hms" type="time" step="1" value="${esc(a.time)}">
+      <label>Días</label><div class="days">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" value="${d}" ${(a.days||[]).includes(d)?'checked':''}><span>${DAYS[d]}</span></label>`).join('')}</div>
+      <div class="row" style="margin-top:6px"><button type="button" class="btn s" onclick="setDays([1,2,3,4,5])">Lun a Vie</button><button type="button" class="btn s" onclick="setDays([0,1,2,3,4,5,6])">Todos</button></div></div>
+    <div id="a_rule" class="${a.kind==='rule'?'':'hide'}"><label>Cuando…</label><select id="a_trig">${sel(T,a.trig)}</select></div>
+    <label>Esperar antes de ejecutar (segundos)</label><input id="a_wait" type="number" min="0" max="86400" step="1" value="${+a.wait||0}">
+    <label>Entonces…</label><select id="a_act">${sel(A,a.act)}</select>
+    <label class="chk"><input type="checkbox" id="a_on" ${a.on?'checked':''}> Activa</label>
+    <div class="row">${id?`<button class="btn r" onclick="delAuto('${a.id}')">Eliminar</button>`:''}<button class="btn s" onclick="testAuto()">Probar ahora</button><button class="btn" onclick="saveAuto('${id||''}')">Guardar</button></div>`);
+  window.__adraft=a; };
+window.autoKind = k => { window.__adraft.kind=k; $('a_time').classList.toggle('hide',k!=='time'); $('a_rule').classList.toggle('hide',k!=='rule'); document.querySelectorAll('.seg button').forEach((b,i)=>b.classList.toggle('a',(i===0)===(k==='time'))); };
+window.setDays = l => document.querySelectorAll('.days input').forEach(c=>c.checked=l.includes(+c.value));
+window.testAuto = () => { const v=$('a_act').value; if(!v) return; runAction(v, 'Prueba'); toast('Acción enviada'); };
+window.saveAuto = id => { const a=window.__adraft;
+  a.name=$('a_name').value.trim(); a.time=($('a_hms').value||'00:00:00').padEnd(8,':00').slice(0,8);
+  a.days=[...document.querySelectorAll('.days input:checked')].map(c=>+c.value); a.trig=$('a_trig').value; a.wait=Math.max(0,Math.round(+$('a_wait').value||0));
+  a.act=$('a_act').value; a.on=$('a_on').checked;
+  if(a.kind==='time' && !a.days.length){ toast('Elegí al menos un día'); return; }
+  if(!a.act){ toast('Elegí qué tiene que hacer'); return; }
+  if(!a.name) a.name = a.kind==='time' ? `${a.time.slice(0,5)} → ${optLabel(actOptions(),a.act)}` : optLabel(actOptions(),a.act);
+  delete a._last; cfg.autos=cfg.autos||[]; const ix=cfg.autos.findIndex(x=>x.id===a.id); if(ix>=0) cfg.autos[ix]=a; else cfg.autos.push(a);
+  save(); closeSheet(); renderAutos(); toast(isRunner()?'Guardado':'Guardado. Acordate de marcar el equipo que ejecuta las automatizaciones'); };
+window.delAuto = id => { cfg.autos=cfg.autos.filter(x=>x.id!==id); save(); closeSheet(); renderAutos(); toast('Eliminada'); };
+window.editLock = () => { if(needAdmin()) return;
+  const opts = cfg.boards.flatMap(b=>b.relays.map((r,i)=>[`${b.id}|${i}`, (cfg.boards.length>1?b.name+' · ':'')+r.name+' (R'+(i+1)+')']));
+  const sel = (v)=>opts.map(([k,n])=>`<option value="${k}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
+  openSheet(`<h2>Nuevo enclavamiento</h2><p class="note">Estas dos salidas nunca van a estar encendidas al mismo tiempo desde la app, los horarios ni las reglas.</p>
+    <div class="two"><div><label>Salida A</label><select id="l_a">${sel(opts[0]?.[0])}</select></div><div><label>Salida B</label><select id="l_b">${sel(opts[1]?.[0])}</select></div></div>
+    <label>Si se pide encender una y la otra está encendida…</label><select id="l_m"><option value="off">Apagar la otra primero</option><option value="block">No encender y avisar</option></select>
+    <p class="note">Para máquinas o motores, sumá también el enclavamiento eléctrico en el tablero (contacto NC de uno en serie con la bobina del otro).</p>
+    <div class="row"><button class="btn s" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveLock()">Guardar</button></div>`); };
+window.saveLock = () => { const [ab,ai]=$('l_a').value.split('|'), [bb,bi]=$('l_b').value.split('|');
+  if(ab===bb && ai===bi){ fieldErr('l_b','Elegí otra salida'); return; }
+  cfg.locks=cfg.locks||[]; cfg.locks.push({id:uid(), a:{b:ab,i:+ai}, b:{b:bb,i:+bi}, mode:$('l_m').value}); save(); closeSheet(); renderAutos(); toast('Enclavamiento guardado'); };
+window.delLock = id => { cfg.locks=cfg.locks.filter(x=>x.id!==id); save(); renderAutos(); toast('Quitado'); };
+
 let estop = ls.get('estop', false);
 function sendAllOff(){ for(const b of cfg.boards) for(let i=0;i<b.nRel;i++) track(b,i,'off',0,'PARADA DE EMERGENCIA'); return !!(client && brokerOk); }
 function triggerEstop(src){
@@ -1357,7 +1531,7 @@ let curTab='rel';
 window.tab = t => { if(!admin && t!=='rel'){ needAdmin(); return; } curTab=t;
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('act', s.id==='t-'+t));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('a', b.dataset.t===t));
-  if(t==='ev') renderEv(); if(t==='in') renderIn(); if(t==='rel') renderRel(); if(t==='cfg'){ fillCfg(); renderMods(); $('raw').textContent=rawBuf.join('\n'); }
+  if(t==='ev') renderEv(); if(t==='auto') renderAutos(); if(t==='in') renderIn(); if(t==='rel') renderRel(); if(t==='cfg'){ fillCfg(); renderMods(); $('raw').textContent=rawBuf.join('\n'); }
   window.scrollTo(0,0); };
 window.openSheet = html => { $('sheet').innerHTML=html; $('sbg').style.display='block'; requestAnimationFrame(()=>$('sheet').classList.add('o')); };
 window.closeSheet = () => { $('sheet').classList.remove('o'); $('sbg').style.display='none'; clearTimeout(window.__shT); window.__shT=setTimeout(()=>{ if(!$('sheet').classList.contains('o')) $('sheet').innerHTML=''; }, 300); };
