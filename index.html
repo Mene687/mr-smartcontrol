@@ -380,6 +380,8 @@ h3{color:var(--azul)}
 .sw span{position:absolute;inset:0;background:#B9BBB4;border-radius:13px;transition:.15s}.sw span::before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
 .sw input:checked+span{background:var(--on)}.sw input:checked+span::before{transform:translateX(20px)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:480px){.seg3{grid-template-columns:1fr}}
 .seg button{padding:11px;border:1px solid #B7C3E3;background:#E4E9F5;color:#1A3172;border-radius:4px;font-family:var(--ui);font-weight:700;font-size:14px;cursor:pointer}
 .seg button.a{background:var(--azul);color:#fff;border-color:var(--azul)}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -434,7 +436,7 @@ nav button{font-size:11.5px}
   <div class="panel runner" id="runBox"></div>
   <h3>Horarios y reglas</h3>
   <div id="autoList"></div>
-  <button class="btn addm" onclick="editAuto()">+ Nueva automatización</button>
+  <button class="btn addm" onclick="editAuto()">+ Prender / apagar o abrir / cerrar por horario</button>
   <h3>Enclavamientos</h3>
   <p class="note">Dos salidas que nunca pueden estar encendidas al mismo tiempo (por ejemplo, dos contactores o una bomba y un compresor). Se respeta siempre, aunque la orden venga de un horario o una regla.</p>
   <div id="lockList"></div>
@@ -514,7 +516,7 @@ nav button{font-size:11.5px}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.5 — desarrollado por MR ELECTROMECANICA E.A.S</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v6.6 — desarrollado por MR ELECTROMECANICA E.A.S</p>
 </section>
 </main>
 
@@ -1220,6 +1222,7 @@ window.delGate = (bid, gid) => { const b=byId(bid); b.gates=(b.gates||[]).filter
 // Horarios (día y hora con segundos), reglas "cuando pasa X → hacer Y" y enclavamientos.
 // Se ejecutan en el equipo marcado como "equipo de automatización" (por ejemplo la PC que queda encendida).
 const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const hm = t => { t=String(t||''); return t.endsWith(':00') ? t.slice(0,5) : t.slice(0,8); };
 const isRunner = () => ls.get('autoRunner', false) && !cfg.client;
 let RUN_INFO = null;   // latido del equipo que ejecuta (visto por la nube)
 const runnerTopic = async () => '/mrsmartcontrol/run/'+(await sha('r|'+(cfg.user||''))).slice(0,24);
@@ -1242,6 +1245,13 @@ function actOptions(){ const o=[];
     b.relays.forEach((r,i)=>{ if(gr.has(i)) return; o.push([`r|${b.id}|${i}|on`, `${m}${r.name} (R${i+1}) → Encender`]); o.push([`r|${b.id}|${i}|off`, `${m}${r.name} (R${i+1}) → Apagar`]); o.push([`r|${b.id}|${i}|pulse`, `${m}${r.name} (R${i+1}) → Pulso`]); }); }
   o.push(['all||0|off','Todo → Apagar']);
   return o; }
+function targetOptions(){ const o=[];
+  for(const b of cfg.boards){ const m=cfg.boards.length>1?b.name+' · ':'', gr=gateRel(b);
+    b.relays.forEach((r,i)=>{ if(!gr.has(i)) o.push([`r|${b.id}|${i}`, `${m}${r.name} (R${i+1})`]); });
+    (b.gates||[]).forEach(g=>o.push([`g|${b.id}|${g.id}`, `${m}${g.name}`])); }
+  return o; }
+const tgtWords = v => { const [k,bid,x]=String(v).split('|'); if(k!=='g') return ['Prender','Apagar','on','off'];
+  const g=(byId(bid)?.gates||[]).find(y=>y.id===x); const T=g?GT(g):GTYPES.porton; return [T.a, T.c, 'open', 'close']; };
 const optLabel = (opts, v) => (opts.find(x=>x[0]===v)||[,'(ya no existe)'])[1];
 // --- ejecutar una acción ---
 function runAction(v, src){
@@ -1255,7 +1265,7 @@ function runAction(v, src){
 const AUTO_T = {};   // esperas pendientes de las reglas
 function fire(a, why){
   if(!a.on || !isRunner()) return;
-  if(estop && !String(a.act).endsWith('|off')){ addEv('err', `${a.name}: no se ejecutó (parada de emergencia activa)`); return; }
+  if(estop && !/\|(off|close|stop)$/.test(String(a.act))){ addEv('err', `${a.name}: no se ejecutó (parada de emergencia activa)`); return; }
   const go = () => { delete AUTO_T[a.id]; runAction(a.act, 'Automatización «'+a.name+'»'+(why?' ('+why+')':'')); };
   clearTimeout(AUTO_T[a.id]);
   if(+a.wait>0) AUTO_T[a.id]=setTimeout(go, a.wait*1000); else go();
@@ -1273,6 +1283,10 @@ setInterval(()=>{
   gateWatch();
   if(!isRunner()) return;
   const d=new Date(), hms=d.toTimeString().slice(0,8); if(hms===lastSec) return; lastSec=hms;
+  for(const a of cfg.autos||[]) if(a.kind==='range' && a.on && (a.days||[]).includes(d.getDay())){
+    const w=tgtWords(a.tgt), key=d.toDateString()+hms;
+    if((a.ton||'').slice(0,8)===hms && a._last!==key){ a._last=key; fire(Object.assign({}, a, {act:a.tgt+'|'+w[2], wait:0}), w[0]+' '+hms); }
+    if((a.toff||'').slice(0,8)===hms && a._last2!==key){ a._last2=key; fire(Object.assign({}, a, {act:a.tgt+'|'+w[3], wait:0}), w[1]+' '+hms); } }
   for(const a of cfg.autos||[]) if(a.kind==='time' && a.on && (a.days||[]).includes(d.getDay()) && (a.time||'').padEnd(8,':00').slice(0,8)===hms){
     const key=d.toDateString()+hms; if(a._last===key) continue; a._last=key; fire(a, 'horario '+hms); }
 }, 250);
@@ -1299,8 +1313,8 @@ function renderAutos(){
     ${run?`<label>Nombre de este equipo</label><input id="devName" value="${esc(ls.get('devName','PC del local'))}" onchange="ls.set('devName',this.value.trim()||'Este equipo'); runnerBeat()">`:''}`;
   const T=trigOptions(), A=actOptions();
   $('autoList').innerHTML = (cfg.autos||[]).length ? cfg.autos.map(a=>`<div class="panel arow ${a.on?'':'off'}">
-      <div class="i"><b>${esc(a.name)}</b><div class="mut">${a.kind==='time' ? `🕒 ${esc(a.time)} · ${(a.days||[]).length===7?'todos los días':(a.days||[]).map(d=>DAYS[d]).join(' ')}` : `⚡ Cuando ${esc(optLabel(T,a.trig))}`}${+a.wait>0?` · espera ${a.wait} s`:''}</div>
-      <div class="mut">→ ${esc(optLabel(A,a.act))}</div></div>
+      <div class="i"><b>${esc(a.name)}</b><div class="mut">${a.kind==='range' ? `🕒 ${tgtWords(a.tgt)[0]} ${esc(hm(a.ton))} · ${tgtWords(a.tgt)[1]} ${esc(hm(a.toff))} · ${(a.days||[]).length===7?'todos los días':(a.days||[]).map(d=>DAYS[d]).join(' ')}` : a.kind==='time' ? `🕒 ${esc(a.time)} · ${(a.days||[]).length===7?'todos los días':(a.days||[]).map(d=>DAYS[d]).join(' ')}` : `⚡ Cuando ${esc(optLabel(T,a.trig))}`}${+a.wait>0?` · espera ${a.wait} s`:''}</div>
+      <div class="mut">${a.kind==='range' ? '→ '+esc(optLabel(targetOptions(),a.tgt)) : '→ '+esc(optLabel(A,a.act))}</div></div>
       <label class="sw"><input type="checkbox" ${a.on?'checked':''} onchange="toggleAuto('${a.id}',this.checked)"><span></span></label>
       <button class="mini" onclick="editAuto('${a.id}')">⚙</button></div>`).join('') : '<p class="note">Todavía no hay automatizaciones.</p>';
   const rl = (x) => { const b=byId(x.b); return b && b.relays[x.i] ? (cfg.boards.length>1?b.name+' · ':'')+b.relays[x.i].name+' (R'+(x.i+1)+')' : '?'; };
@@ -1312,33 +1326,42 @@ window.setRunner = on => { ls.set('autoRunner', !!on); if(on && !ls.get('devName
 window.toggleAuto = (id, on) => { const a=cfg.autos.find(x=>x.id===id); a.on=on; save(); renderAutos(); };
 window.editAuto = id => { if(needAdmin()) return;
   if(!cfg.boards.length){ toast('Primero agregá un módulo'); return; }
-  const a = id ? Object.assign({}, cfg.autos.find(x=>x.id===id)) : {id:uid(), name:'', kind:'time', time:'07:00:00', days:[1,2,3,4,5], trig:'', wait:0, act:'', on:true};
+  const a = Object.assign({ton:'12:00:00', toff:'22:00:00', tgt:''}, id ? cfg.autos.find(x=>x.id===id) : {id:uid(), name:'', kind:'range', time:'07:00:00', days:[0,1,2,3,4,5,6], trig:'', wait:0, act:'', on:true});
   const T=trigOptions(), A=actOptions(), sel=(o,v)=>o.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
   openSheet(`<h2>${id?'Editar automatización':'Nueva automatización'}</h2>
     <label>Nombre</label><input id="a_name" value="${esc(a.name)}" placeholder="Ej.: Prender pantallas a la mañana" maxlength="40">
     <label>¿Cuándo se ejecuta?</label>
-    <div class="seg"><button type="button" class="${a.kind==='time'?'a':''}" onclick="autoKind('time')">🕒 A una hora</button><button type="button" class="${a.kind==='rule'?'a':''}" onclick="autoKind('rule')">⚡ Cuando pasa algo</button></div>
-    <div id="a_time" class="${a.kind==='time'?'':'hide'}">
-      <label>Hora (con segundos)</label><input id="a_hms" type="time" step="1" value="${esc(a.time)}">
+    <div class="seg seg3"><button type="button" data-k="range" class="${a.kind==='range'?'a':''}" onclick="autoKind('range')">⏻ Prender y apagar</button><button type="button" data-k="time" class="${a.kind==='time'?'a':''}" onclick="autoKind('time')">🕒 Una acción a una hora</button><button type="button" data-k="rule" class="${a.kind==='rule'?'a':''}" onclick="autoKind('rule')">⚡ Cuando pasa algo</button></div>
+    <div id="a_range" class="${a.kind==='range'?'':'hide'}">
+      <label>Qué</label><select id="a_tgt" onchange="tgtChange()">${targetOptions().map(([k,n])=>`<option value="${esc(k)}" ${k===a.tgt?'selected':''}>${esc(n)}</option>`).join('')}</select>
+      <div class="two"><div><label id="a_lon">Prender a las</label><input id="a_ton" type="time" step="1" value="${esc(a.ton)}"></div><div><label id="a_loff">Apagar a las</label><input id="a_toff" type="time" step="1" value="${esc(a.toff)}"></div></div></div>
+    <div id="a_time" class="${a.kind!=='rule'?'':'hide'}">
+      <div id="a_hmsw" class="${a.kind==='time'?'':'hide'}"><label>Hora (con segundos)</label><input id="a_hms" type="time" step="1" value="${esc(a.time)}"></div>
       <label>Días</label><div class="days">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" value="${d}" ${(a.days||[]).includes(d)?'checked':''}><span>${DAYS[d]}</span></label>`).join('')}</div>
       <div class="row" style="margin-top:6px"><button type="button" class="btn s" onclick="setDays([1,2,3,4,5])">Lun a Vie</button><button type="button" class="btn s" onclick="setDays([0,1,2,3,4,5,6])">Todos</button></div></div>
     <div id="a_rule" class="${a.kind==='rule'?'':'hide'}"><label>Cuando…</label><select id="a_trig">${sel(T,a.trig)}</select></div>
-    <label>Esperar antes de ejecutar (segundos)</label><input id="a_wait" type="number" min="0" max="86400" step="1" value="${+a.wait||0}">
-    <label>Entonces…</label><select id="a_act">${sel(A,a.act)}</select>
+    <div id="a_actw" class="${a.kind==='range'?'hide':''}"><label>Esperar antes de ejecutar (segundos)</label><input id="a_wait" type="number" min="0" max="86400" step="1" value="${+a.wait||0}">
+    <label>Entonces…</label><select id="a_act">${sel(A,a.act)}</select></div>
     <label class="chk"><input type="checkbox" id="a_on" ${a.on?'checked':''}> Activa</label>
     <div class="row">${id?`<button class="btn r" onclick="delAuto('${a.id}')">Eliminar</button>`:''}<button class="btn s" onclick="testAuto()">Probar ahora</button><button class="btn" onclick="saveAuto('${id||''}')">Guardar</button></div>`);
-  window.__adraft=a; };
-window.autoKind = k => { window.__adraft.kind=k; $('a_time').classList.toggle('hide',k!=='time'); $('a_rule').classList.toggle('hide',k!=='rule'); document.querySelectorAll('.seg button').forEach((b,i)=>b.classList.toggle('a',(i===0)===(k==='time'))); };
+  window.__adraft=a; tgtChange(); };
+window.tgtChange = () => { const el=$('a_tgt'); if(!el||!el.value) return; const w=tgtWords(el.value); $('a_lon').textContent=w[0]+' a las'; $('a_loff').textContent=w[1]+' a las'; };
+window.autoKind = k => { window.__adraft.kind=k; $('a_range').classList.toggle('hide',k!=='range'); $('a_time').classList.toggle('hide',k==='rule'); $('a_hmsw').classList.toggle('hide',k!=='time');
+  $('a_rule').classList.toggle('hide',k!=='rule'); $('a_actw').classList.toggle('hide',k==='range'); document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('a',b.dataset.k===k)); };
 window.setDays = l => document.querySelectorAll('.days input').forEach(c=>c.checked=l.includes(+c.value));
-window.testAuto = () => { const v=$('a_act').value; if(!v) return; runAction(v, 'Prueba'); toast('Acción enviada'); };
+window.testAuto = () => { if(window.__adraft.kind==='range'){ const t=$('a_tgt').value; if(!t) return; runAction(t+'|'+tgtWords(t)[2], 'Prueba'); toast(tgtWords(t)[0]+': orden enviada'); return; }
+  const v=$('a_act').value; if(!v) return; runAction(v, 'Prueba'); toast('Acción enviada'); };
 window.saveAuto = id => { const a=window.__adraft;
   a.name=$('a_name').value.trim(); a.time=($('a_hms').value||'00:00:00').padEnd(8,':00').slice(0,8);
   a.days=[...document.querySelectorAll('.days input:checked')].map(c=>+c.value); a.trig=$('a_trig').value; a.wait=Math.max(0,Math.round(+$('a_wait').value||0));
   a.act=$('a_act').value; a.on=$('a_on').checked;
-  if(a.kind==='time' && !a.days.length){ toast('Elegí al menos un día'); return; }
-  if(!a.act){ toast('Elegí qué tiene que hacer'); return; }
+  a.tgt=$('a_tgt')?$('a_tgt').value:''; a.ton=($('a_ton').value||'12:00:00').padEnd(8,':00').slice(0,8); a.toff=($('a_toff').value||'22:00:00').padEnd(8,':00').slice(0,8);
+  if(a.kind!=='rule' && !a.days.length){ toast('Elegí al menos un día'); return; }
+  if(a.kind==='range'){ if(!a.tgt){ toast('Elegí qué querés prender y apagar'); return; } if(a.ton===a.toff){ fieldErr('a_toff','Tiene que ser otra hora'); return; } }
+  else if(!a.act){ toast('Elegí qué tiene que hacer'); return; }
+  if(!a.name && a.kind==='range'){ const w=tgtWords(a.tgt); a.name = `${optLabel(targetOptions(),a.tgt)}: ${w[0].toLowerCase()} ${hm(a.ton)}, ${w[1].toLowerCase()} ${hm(a.toff)}`; }
   if(!a.name) a.name = a.kind==='time' ? `${a.time.slice(0,5)} → ${optLabel(actOptions(),a.act)}` : optLabel(actOptions(),a.act);
-  delete a._last; cfg.autos=cfg.autos||[]; const ix=cfg.autos.findIndex(x=>x.id===a.id); if(ix>=0) cfg.autos[ix]=a; else cfg.autos.push(a);
+  delete a._last; delete a._last2; cfg.autos=cfg.autos||[]; const ix=cfg.autos.findIndex(x=>x.id===a.id); if(ix>=0) cfg.autos[ix]=a; else cfg.autos.push(a);
   save(); closeSheet(); renderAutos(); toast(isRunner()?'Guardado':'Guardado. Acordate de marcar el equipo que ejecuta las automatizaciones'); };
 window.delAuto = id => { cfg.autos=cfg.autos.filter(x=>x.id!==id); save(); closeSheet(); renderAutos(); toast('Eliminada'); };
 window.editLock = () => { if(needAdmin()) return;
