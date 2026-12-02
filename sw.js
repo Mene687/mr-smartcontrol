@@ -1,6 +1,6 @@
 // Service worker: la app abre sin conexión y se actualiza sola cuando hay red.
-const C = 'mrsc-v12';
-const FILES = ['./', './index.html', './config.js', './mqtt.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './logo-holo.png', './logo-mr.jpg'];
+const C = 'mrsc-v13';
+const FILES = ['./', './index.html', './config.js', './mqtt.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

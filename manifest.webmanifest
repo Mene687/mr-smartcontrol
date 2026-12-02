@@ -1,7 +1,7 @@
 {
-  "name": "MR SmartControl",
-  "short_name": "SmartControl",
-  "description": "MR SmartControl - Control remoto de relés y entradas para tableros eléctricos (MR ELECTROMECANICA E.A.S)",
+  "name": "PanelLink",
+  "short_name": "PanelLink",
+  "description": "PanelLink - Control remoto de relés y entradas para tableros eléctricos (MR ELECTROMECANICA E.A.S)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

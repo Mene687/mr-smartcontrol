@@ -7,15 +7,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MR SmartControl">
+<meta name="apple-mobile-web-app-title" content="PanelLink">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<title>MR SmartControl</title>
+<title>PanelLink</title>
 <style>
-/* MR SmartControl — estilo "tablero eléctrico": chapa gris RAL 7035, rótulos grabados negros, pulsadores de 22 mm */
+/* PanelLink — estilo "tablero eléctrico": chapa gris RAL 7035, rótulos grabados negros, pulsadores de 22 mm */
 :root{
   --chapa:#D5D6D0;      /* fondo: chapa pintada RAL 7035 */
   --puerta:#E6E7E2;     /* frente de cada puerta */
@@ -46,7 +46,7 @@ header,main,nav{position:relative;z-index:1}
 /* Cabecera: el techo negro del tablero */
 header{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 16px 0;background:var(--rotulo);color:var(--grabado)}
 .hrow{display:flex;align-items:center;gap:12px;padding-bottom:10px}
-.badge-logo{width:44px;height:44px;border-radius:50%;background:#fff url(logo-mr.jpg) center/112% no-repeat;flex:none}
+.badge-logo{width:44px;height:44px;border-radius:10px;background:url(icon-192.png) center/cover no-repeat;flex:none;box-shadow:0 0 0 1px #3A3E44}
 .brand{flex:1;overflow:hidden}
 .brand small,.brand h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand small{display:block;font-family:var(--plate);font-stretch:80%;font-size:12px;font-weight:600;letter-spacing:.06em;color:#A9AEB5}
@@ -229,9 +229,9 @@ input.bad{border-color:var(--red)!important;background:#FBE7EA!important;box-sha
 /* Pantalla de ingreso: puerta cerrada con la cerradura */
 #welcome{position:fixed;inset:0;z-index:15;overflow:auto;background:var(--chapa);display:flex;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
 #welcome .wbox{width:100%;max-width:400px}
-#welcome .wlogo{width:104px;height:104px;border-radius:50%;margin:0 auto 14px;background:#fff url(logo-mr.jpg) center/112% no-repeat;box-shadow:0 0 0 1px var(--borde),0 3px 8px #0003}
+#welcome .wlogo{width:112px;height:112px;border-radius:26px;margin:0 auto 16px;background:url(icon-512.png) center/cover no-repeat;box-shadow:0 4px 12px #0004}
 #welcome h1{text-align:center;font-family:var(--plate);font-stretch:85%;font-size:32px;font-weight:700;margin:0}
-#welcome .wsub{text-align:center;color:var(--mut);margin:4px 0 18px}
+#welcome .wsub{text-align:center;color:var(--mut);font-size:14px;margin:4px 0 18px}
 #welcome .wlink{display:block;text-align:center;margin-top:16px;color:var(--azul);font-size:14px}
 .cli{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--borde)}
 .cli .i{flex:1}.cli b{font-family:var(--plate);font-stretch:85%;font-size:17px}
@@ -280,8 +280,8 @@ body:not(.op) .admbar{display:flex}
 <div class="holo" aria-hidden="true"></div>
 <header>
   <div class="hrow">
-    <div class="badge-logo" role="img" aria-label="Logo MR ELECTROMECANICA E.A.S"></div>
-    <div class="brand"><small>MR ELECTROMECANICA E.A.S</small><h1 id="boardName">MR SmartControl</h1><div class="mut" id="snLbl">Sin configurar</div></div>
+    <div class="badge-logo" role="img" aria-label="PanelLink"></div>
+    <div class="brand"><small>PanelLink</small><h1 id="boardName">PanelLink</h1><div class="mut" id="snLbl">Sin configurar</div></div>
     <button class="lockb" id="lockBtn" onclick="lockClick()">🔒</button>
     <div class="leds">
       <div class="led-s"><span id="tBroker">SERVIDOR</span><span class="dot" id="dBroker"></span></div>
@@ -389,7 +389,7 @@ body:not(.op) .admbar{display:flex}
     <pre id="raw"></pre>
     <div class="row"><button class="btn s" onclick="clearLog()">Limpiar log</button><button class="btn s" onclick="copyLog()">Copiar log</button></div>
   </div>
-  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">MR ELECTROMECANICA E.A.S — MR SmartControl v5.3</p>
+  <p class="mut" style="text-align:center;margin:18px 0 4px;font-family:var(--hud);font-size:13px;letter-spacing:.5px">PanelLink v5.4 — desarrollado por MR ELECTROMECANICA E.A.S</p>
 </section>
 </main>
 
@@ -735,7 +735,7 @@ function renderEv(){
 }
 window.shareEvents = async () => {
   const csv = 'fecha;hora;tipo;detalle\n'+events.map(e=>{const d=new Date(e.t); return `${d.toLocaleDateString()};${d.toLocaleTimeString()};${e.type};"${String(e.msg).replace(/"/g,'""')}"`;}).join('\n');
-  try{ if(navigator.share){ await navigator.share({title:'Eventos '+(cfg.name||'MR SmartControl'), text:csv}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ if(navigator.share){ await navigator.share({title:'Eventos '+(cfg.name||'PanelLink'), text:csv}); return; } }catch(e){ if(e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(csv); toast('CSV copiado'); }catch(e){ toast('No se pudo compartir'); }
 };
 window.askClear = () => needAdmin() ? null : openSheet(`<h2>¿Borrar el historial?</h2><p class="note">Se borran todos los eventos guardados en este dispositivo.</p>
@@ -751,7 +751,7 @@ function paintConn(){
   const nb = cfg.boards.length, on = cfg.boards.filter(b=>S(b).online===true).length, off = cfg.boards.filter(b=>S(b).online===false).length;
   setLed('dBoard','tBoard', !nb?'':off?'err':on===nb?'ok':brokerOk?'wait':'', `MÓDULOS ${on}/${nb}`);
   $('sMod').textContent = on+'/'+nb;
-  $('boardName').textContent = cfg.name || 'MR SmartControl';
+  $('boardName').textContent = cfg.name || 'PanelLink';
   $('snLbl').textContent = cfg.client ? '👤 '+cfg.client.name : nb ? nb+(nb===1?' módulo':' módulos')+' · '+cfg.boards.reduce((a,b)=>a+b.nRel,0)+' relés' : 'Sin módulos';
   $('setupWarn').classList.toggle('hide', !!(cfg.user && nb) || !!cfg.client);
   $('diag').innerHTML = `Servidor: <b>${esc(cfg.url)}</b> · ${brokerOk?'conectado':'sin conexión'}<br>Mensajes recibidos: ${msgCount}${lastMsg?' · último '+new Date(lastMsg).toLocaleTimeString():''}<br>`+
@@ -866,7 +866,7 @@ function beep(){ try{ const a=new (window.AudioContext||window.webkitAudioContex
 function showFailAlert(){
   const list = failQ.splice(0); if(!list.length) return;
   beep(); try{ navigator.vibrate && navigator.vibrate([400,150,400,150,400]); }catch(e){}
-  try{ if('Notification' in window && Notification.permission==='granted') new Notification('MR SmartControl: orden sin confirmar', {body: list.map(x=>x.p.b.relays[x.p.i].name+' → '+x.what).join(', '), icon:'icon-192.png'}); }catch(e){}
+  try{ if('Notification' in window && Notification.permission==='granted') new Notification('PanelLink: orden sin confirmar', {body: list.map(x=>x.p.b.relays[x.p.i].name+' → '+x.what).join(', '), icon:'icon-192.png'}); }catch(e){}
   const anyOff = list.some(x=>x.off) || !brokerOk;
   openSheet(`<div class="alertbox"><h2 style="color:#f87171">⚠ El módulo no confirmó la orden</h2>
     <p class="note" style="color:#fecaca">Se intentó <b>${MAX_TRIES} veces</b> y no hubo respuesta. El pulsador queda con el último estado confirmado.</p>
@@ -1045,7 +1045,7 @@ window.saveClient = async id => {
   const ok = await pushClient(c); addEv('sys', `Cliente ${n} (${u}) ${id?'actualizado':'creado'}`);
   if(ok) openSheet(`<h2>✅ Cliente listo</h2><p class="note">Pasale estos datos a <b>${esc(n)}</b>:</p>
     <div class="panel" style="margin:10px 0"><p class="note" style="margin:0">Usuario: <b>${esc(u)}</b>${p?`<br>Contraseña: <b>${esc(p)}</b>`:''}</p></div>
-    <p class="note">Entra desde la app MR SmartControl (o la dirección web en Safari/Chrome) → usuario y contraseña. Solo va a ver los pulsadores de: ${bs.map(id=>esc(byId(id).name)).join(', ')}.</p>
+    <p class="note">Entra desde la app PanelLink (o la dirección web en Safari/Chrome) → usuario y contraseña. Solo va a ver los pulsadores de: ${bs.map(id=>esc(byId(id).name)).join(', ')}.</p>
     <div class="row"><button class="btn" onclick="closeSheet()">Listo</button></div>`);
   else toast('Guardado. Se publica en cuanto haya conexión con el servidor');
 };
@@ -1058,7 +1058,7 @@ window.delClient = async id => { const c=cfg.clients.find(x=>x.id===id);
 function showWelcome(){
   if($('welcome')) return;
   const w=document.createElement('div'); w.id='welcome';
-  w.innerHTML = `<div class="wbox"><div class="wlogo"></div><h1>MR SmartControl</h1><div class="wsub">MR ELECTROMECANICA E.A.S</div>
+  w.innerHTML = `<div class="wbox"><div class="wlogo"></div><h1>PanelLink</h1><div class="wsub">Desarrollado por MR ELECTROMECANICA E.A.S</div>
     <div class="panel">${loginFields()}</div>
     <a href="#" class="wlink" onclick="hideWelcome();tab('cfg');return false">Soy instalador: configurar una instalación nueva</a></div>`;
   document.body.appendChild(w);

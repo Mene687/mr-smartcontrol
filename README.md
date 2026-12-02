@@ -1,4 +1,4 @@
-# MR SmartControl
+# PanelLink
 
 Control remoto de relés y entradas para tableros eléctricos — **MR Electromecánica E.A.S** (Paraguay).
 

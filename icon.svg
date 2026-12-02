@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="g" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#d9ffe4"/><stop offset=".35" stop-color="#45cf74"/><stop offset=".8" stop-color="#1f9d45"/><stop offset="1" stop-color="#0f5c27"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#1C1E21"/>
+  <!-- placa de tablero -->
+  <rect x="56" y="56" width="400" height="400" rx="64" fill="none" stroke="#3A3E44" stroke-width="8"/>
+  <g transform="translate(6 -26)"><!-- contacto normal abierto (simbología IEC) que se cierra hacia el piloto verde -->
+  <line x1="88" y1="300" x2="190" y2="300" stroke="#F1F1EC" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="190" cy="300" r="20" fill="#1C1E21" stroke="#F1F1EC" stroke-width="14"/>
+  <line x1="204" y1="290" x2="338" y2="212" stroke="#F1F1EC" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="370" cy="300" r="52" fill="url(#g)"/>
+  <circle cx="370" cy="300" r="52" fill="none" stroke="#C9CDD2" stroke-width="10"/>
+  <circle cx="356" cy="284" r="12" fill="#fff" opacity=".55"/>
+  <!-- franja de la bandera -->
+  <rect x="152" y="404" width="69" height="12" fill="#C8102E"/><rect x="221" y="404" width="70" height="12" fill="#F1F1EC"/><rect x="291" y="404" width="69" height="12" fill="#23408E"/>
+</g></svg>
